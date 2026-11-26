@@ -22,12 +22,12 @@ func TestRegister_Success(t *testing.T) {
 		MockNickname("atennop"),
 		MockUserDescription("bio"),
 		MockInterests([]Interest{MockInterest("programming")}),
-		&FileDescriptor{Id: MockFileId(10), AccessHash: MockFileAccessHash("hash")},
+		&FileDescriptor{ID: MockFileID(10), AccessHash: MockFileAccessHash("hash")},
 		MockSocialLink("https://github.com/Atennop1"))
 
 	require.NoError(t, err)
 	require.Equal(t, &Authorization{
-		Id:         MockUserId(1),
+		ID:         MockUserID(1),
 		Token:      MockToken("token"),
 		AccessHash: MockUserAccessHash("hash"),
 	}, auth)
@@ -45,7 +45,7 @@ func TestRegister_Failed(t *testing.T) {
 		MockNickname("atennop"),
 		MockUserDescription("bio"),
 		MockInterests([]Interest{MockInterest("programming")}),
-		&FileDescriptor{Id: MockFileId(10), AccessHash: MockFileAccessHash("hash")},
+		&FileDescriptor{ID: MockFileID(10), AccessHash: MockFileAccessHash("hash")},
 		MockSocialLink("https://github.com/Atennop1"))
 
 	require.Error(t, err)
@@ -97,7 +97,7 @@ func TestConfirmLogin_Success(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, &Authorization{
-		Id:         MockUserId(1),
+		ID:         MockUserID(1),
 		Token:      MockToken("token"),
 		AccessHash: MockUserAccessHash("hash"),
 	}, auth)

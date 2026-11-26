@@ -7,7 +7,7 @@ import (
 
 // Authorization is a helper structure for composing user's ID, AccessHash and Token for authorization.
 type Authorization struct {
-	Id         UserId         `json:"id"`
+	ID         UserID         `json:"id"`
 	AccessHash UserAccessHash `json:"accessHash"`
 	Token      Token          `json:"token"`
 }
@@ -21,7 +21,7 @@ type registerRequest struct {
 }
 
 type registerResponse struct {
-	Id         UserId         `json:"id"`
+	ID         UserID         `json:"id"`
 	AccessHash UserAccessHash `json:"accessHash"`
 	Token      Token          `json:"token"`
 }
@@ -52,7 +52,7 @@ func (c *Client) Register(ctx context.Context, nickname Nickname, description Us
 	}
 
 	return &Authorization{
-		Id:         resp.Id,
+		ID:         resp.ID,
 		AccessHash: resp.AccessHash,
 		Token:      resp.Token,
 	}, nil
@@ -93,7 +93,7 @@ func (c *Client) ConfirmLogin(ctx context.Context, email Email, code EmailCode) 
 	}
 
 	return &Authorization{
-		Id:         resp.Id,
+		ID:         resp.ID,
 		AccessHash: resp.AccessHash,
 		Token:      resp.Token,
 	}, nil

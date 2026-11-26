@@ -45,7 +45,7 @@ func TestDo_Success(t *testing.T) {
 
 	client := NewClient()
 	auth := &Authorization{
-		Id:         MockUserId(1),
+		ID:         MockUserID(1),
 		Token:      MockToken("token"),
 		AccessHash: MockUserAccessHash("hash"),
 	}

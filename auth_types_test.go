@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func MockUserId(i int64) UserId {
-	return UserId{value: i}
+func MockUserID(i int64) UserID {
+	return UserID{value: i}
 }
 
 func MockUserAccessHash(s string) UserAccessHash {
@@ -21,19 +21,19 @@ func MockToken(s string) Token {
 }
 
 func TestAuthTypes(t *testing.T) {
-	t.Run("UserId", func(t *testing.T) {
-		id := NewUserId(123)
-		require.Equal(t, UserId{value: 123}, id)
+	t.Run("UserID", func(t *testing.T) {
+		id := NewUserID(123)
+		require.Equal(t, UserID{value: 123}, id)
 		require.Equal(t, int64(123), id.Value())
 
 		data, err := json.Marshal(id)
 		require.NoError(t, err)
 		require.Equal(t, `123`, string(data))
 
-		var loadedId UserId
-		err = json.Unmarshal(data, &loadedId)
+		var loadedID UserID
+		err = json.Unmarshal(data, &loadedID)
 		require.NoError(t, err)
-		require.Equal(t, id, loadedId)
+		require.Equal(t, id, loadedID)
 	})
 
 	t.Run("Token", func(t *testing.T) {

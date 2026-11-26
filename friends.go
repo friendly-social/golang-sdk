@@ -6,12 +6,12 @@ import (
 )
 
 type addFriendRequest struct {
-	UserId UserId       `json:"userId"`
+	UserID UserID       `json:"userId"`
 	Token  *FriendToken `json:"token"`
 }
 
 type friendRequestRequest struct {
-	UserId     UserId          `json:"userId"`
+	UserID     UserID          `json:"userId"`
 	AccessHash *UserAccessHash `json:"userAccessHash"`
 }
 
@@ -35,9 +35,9 @@ func (c *Client) GenerateFriendToken(ctx context.Context, auth *Authorization) (
 }
 
 // AddFriend makes request to add user with provided FriendToken and ID to Authorization's friends list.
-func (c *Client) AddFriend(ctx context.Context, auth *Authorization, token FriendToken, userId UserId) error {
+func (c *Client) AddFriend(ctx context.Context, auth *Authorization, token FriendToken, userID UserID) error {
 	req := addFriendRequest{
-		UserId: userId,
+		UserID: userID,
 		Token:  &token,
 	}
 
@@ -55,9 +55,9 @@ func (c *Client) AddFriend(ctx context.Context, auth *Authorization, token Frien
 }
 
 // SendFriendRequest sends friend request from Authorization to user with provided ID and AccessHash.
-func (c *Client) SendFriendRequest(ctx context.Context, auth *Authorization, userId UserId, accessHash UserAccessHash) error {
+func (c *Client) SendFriendRequest(ctx context.Context, auth *Authorization, userID UserID, accessHash UserAccessHash) error {
 	req := friendRequestRequest{
-		UserId:     userId,
+		UserID:     userID,
 		AccessHash: &accessHash,
 	}
 
@@ -70,9 +70,9 @@ func (c *Client) SendFriendRequest(ctx context.Context, auth *Authorization, use
 }
 
 // DeclineFriendRequest declines Authorization's request to user with provided ID and AccessHash.
-func (c *Client) DeclineFriendRequest(ctx context.Context, auth *Authorization, userId UserId, accessHash UserAccessHash) error {
+func (c *Client) DeclineFriendRequest(ctx context.Context, auth *Authorization, userID UserID, accessHash UserAccessHash) error {
 	req := friendRequestRequest{
-		UserId:     userId,
+		UserID:     userID,
 		AccessHash: &accessHash,
 	}
 

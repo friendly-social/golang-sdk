@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func MockFileId(i int64) FileId {
-	return FileId{value: i}
+func MockFileID(i int64) FileID {
+	return FileID{value: i}
 }
 
 func MockFileAccessHash(s string) FileAccessHash {
@@ -17,19 +17,19 @@ func MockFileAccessHash(s string) FileAccessHash {
 }
 
 func TestFileTypes(t *testing.T) {
-	t.Run("FileId", func(t *testing.T) {
-		id := NewFileId(123)
-		require.Equal(t, FileId{value: 123}, id)
+	t.Run("FileID", func(t *testing.T) {
+		id := NewFileID(123)
+		require.Equal(t, FileID{value: 123}, id)
 		require.Equal(t, int64(123), id.Value())
 
 		data, err := json.Marshal(id)
 		require.NoError(t, err)
 		require.Equal(t, `123`, string(data))
 
-		var loadedId FileId
-		err = json.Unmarshal(data, &loadedId)
+		var loadedID FileID
+		err = json.Unmarshal(data, &loadedID)
 		require.NoError(t, err)
-		require.Equal(t, id, loadedId)
+		require.Equal(t, id, loadedID)
 	})
 
 	t.Run("FileAccessHash", func(t *testing.T) {

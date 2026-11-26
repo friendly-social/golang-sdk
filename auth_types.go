@@ -12,32 +12,32 @@ var (
 
 // --- USER ID ---
 
-// UserId represents the unique identifier of user.
-type UserId struct {
+// UserID represents the unique identifier of user.
+type UserID struct {
 	value int64
 }
 
-// NewUserId creates new UserId from int64.
-func NewUserId(i int64) UserId {
-	return UserId{value: i}
+// NewUserID creates new UserID from int64.
+func NewUserID(i int64) UserID {
+	return UserID{value: i}
 }
 
-// Value returns UserId as a plain int64.
-func (i UserId) Value() int64 {
+// Value returns UserID as a plain int64.
+func (i UserID) Value() int64 {
 	return i.value
 }
 
-func (i UserId) MarshalJSON() ([]byte, error) {
+func (i UserID) MarshalJSON() ([]byte, error) {
 	return json.Marshal(i.value)
 }
 
-func (i *UserId) UnmarshalJSON(bytes []byte) error {
+func (i *UserID) UnmarshalJSON(bytes []byte) error {
 	return json.Unmarshal(bytes, &i.value)
 }
 
 // --- ACCESS HASH ---
 
-// UserAccessHash represents the unique hash associated with user. Works in trio with UserId and Token.
+// UserAccessHash represents the unique hash associated with user. Works in trio with UserID and Token.
 type UserAccessHash struct {
 	value string
 }
@@ -66,7 +66,7 @@ func (h *UserAccessHash) UnmarshalJSON(bytes []byte) error {
 
 // --- TOKEN ---
 
-// Token represents access token for the user. Works in trio with UserId and UserAccessHash.
+// Token represents access token for the user. Works in trio with UserID and UserAccessHash.
 type Token struct {
 	value string
 }

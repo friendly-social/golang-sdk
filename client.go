@@ -87,7 +87,7 @@ func (c *Client) newRequest(ctx context.Context, auth *Authorization, method, pa
 
 	req.Header.Set("Content-Type", "application/json")
 	if auth != nil {
-		req.Header.Set("X-User-Id", fmt.Sprintf("%d", auth.Id))
+		req.Header.Set("X-User-Id", fmt.Sprintf("%d", auth.ID))
 		req.Header.Set("X-Token", string(auth.Token.value))
 	}
 

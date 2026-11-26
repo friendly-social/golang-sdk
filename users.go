@@ -7,7 +7,7 @@ import (
 
 // UserDetails represents complete information about some user: ID, AccessHash, Nickname, Description, list of Interests and Avatar.
 type UserDetails struct {
-	Id          UserId          `json:"id"`
+	ID          UserID          `json:"id"`
 	AccessHash  UserAccessHash  `json:"accessHash"`
 	Nickname    Nickname        `json:"nickname"`
 	Description UserDescription `json:"description"`
@@ -42,9 +42,9 @@ func (c *Client) GetSelfDetails(ctx context.Context, auth *Authorization) (*User
 }
 
 // GetUserDetails returns UserDetails for provided user's ID and AccessHash from provided Authorization's perspective.
-func (c *Client) GetUserDetails(ctx context.Context, auth *Authorization, userId UserId, accessHash UserAccessHash) (*UserDetails, error) {
+func (c *Client) GetUserDetails(ctx context.Context, auth *Authorization, userID UserID, accessHash UserAccessHash) (*UserDetails, error) {
 	var details UserDetails
-	err := c.do(ctx, auth, "GET", fmt.Sprintf("/users/details/%d/%s", userId.value, accessHash.value), nil, &details)
+	err := c.do(ctx, auth, "GET", fmt.Sprintf("/users/details/%d/%s", userID.value, accessHash.value), nil, &details)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get user details: %w", err)
 	}

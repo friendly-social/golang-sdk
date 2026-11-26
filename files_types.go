@@ -11,32 +11,32 @@ var (
 
 // --- ID ---
 
-// FileId represents the unique identifier of any file.
-type FileId struct {
+// FileID represents the unique identifier of any file.
+type FileID struct {
 	value int64
 }
 
-// Value returns FileId as a plain int64.
-func (i FileId) Value() int64 {
+// Value returns FileID as a plain int64.
+func (i FileID) Value() int64 {
 	return i.value
 }
 
-// NewFileId creates new FileId from int64.
-func NewFileId(i int64) FileId {
-	return FileId{value: i}
+// NewFileID creates new FileID from int64.
+func NewFileID(i int64) FileID {
+	return FileID{value: i}
 }
 
-func (i FileId) MarshalJSON() ([]byte, error) {
+func (i FileID) MarshalJSON() ([]byte, error) {
 	return json.Marshal(i.value)
 }
 
-func (i *FileId) UnmarshalJSON(bytes []byte) error {
+func (i *FileID) UnmarshalJSON(bytes []byte) error {
 	return json.Unmarshal(bytes, &i.value)
 }
 
 // --- HASH ---
 
-// FileAccessHash represents the unique hash associated with file. Works in pair with FileId.
+// FileAccessHash represents the unique hash associated with file. Works in pair with FileID.
 type FileAccessHash struct {
 	value string
 }

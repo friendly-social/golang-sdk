@@ -21,7 +21,7 @@ func TestLinkEmail_Success(t *testing.T) {
 		Reply(200)
 
 	c := NewClient()
-	auth := &Authorization{Id: MockUserId(1), Token: MockToken("token")}
+	auth := &Authorization{ID: MockUserID(1), Token: MockToken("token")}
 	err := c.LinkEmail(context.Background(), auth, MockEmail("example@example.com"), MockEmailLocale("ru"))
 	require.NoError(t, err)
 }
@@ -69,7 +69,7 @@ func TestConfirmEmail_Success(t *testing.T) {
 		Reply(200)
 
 	c := NewClient()
-	auth := &Authorization{Id: MockUserId(1), Token: MockToken("token")}
+	auth := &Authorization{ID: MockUserID(1), Token: MockToken("token")}
 	err := c.ConfirmEmail(context.Background(), auth, MockEmailCode(11111111))
 	require.NoError(t, err)
 }
@@ -97,7 +97,7 @@ func TestUnlinkEmail_Success(t *testing.T) {
 		Reply(200)
 
 	c := NewClient()
-	auth := &Authorization{Id: MockUserId(1), Token: MockToken("token")}
+	auth := &Authorization{ID: MockUserID(1), Token: MockToken("token")}
 	err := c.UnlinkEmail(context.Background(), auth)
 	require.NoError(t, err)
 }

@@ -20,7 +20,7 @@ func TestGenerateFriendToken_Success(t *testing.T) {
 		JSON(`{"token":"token2"}`)
 
 	client := NewClient()
-	auth := &Authorization{Id: MockUserId(1), Token: MockToken("token")}
+	auth := &Authorization{ID: MockUserID(1), Token: MockToken("token")}
 	token, err := client.GenerateFriendToken(context.Background(), auth)
 
 	require.NoError(t, err)
@@ -52,8 +52,8 @@ func TestAddFriend_Success(t *testing.T) {
 		JSON(`{"type":"nice"}`)
 
 	client := NewClient()
-	auth := &Authorization{Id: MockUserId(1), Token: MockToken("token")}
-	err := client.AddFriend(context.Background(), auth, MockFriendToken("token2"), MockUserId(2))
+	auth := &Authorization{ID: MockUserID(1), Token: MockToken("token")}
+	err := client.AddFriend(context.Background(), auth, MockFriendToken("token2"), MockUserID(2))
 	require.NoError(t, err)
 }
 
@@ -70,8 +70,8 @@ func TestAddFriend_TokenExpired(t *testing.T) {
 		JSON(`{"type":"FriendTokenExpired"}`)
 
 	client := NewClient()
-	auth := &Authorization{Id: MockUserId(1), Token: MockToken("token")}
-	err := client.AddFriend(context.Background(), auth, MockFriendToken("token2"), MockUserId(2))
+	auth := &Authorization{ID: MockUserID(1), Token: MockToken("token")}
+	err := client.AddFriend(context.Background(), auth, MockFriendToken("token2"), MockUserID(2))
 
 	require.Error(t, err)
 	require.ErrorIs(t, err, ErrFriendTokenExpired)
@@ -85,7 +85,7 @@ func TestAddFriend_Failed(t *testing.T) {
 		Reply(400)
 
 	client := NewClient()
-	err := client.AddFriend(context.Background(), nil, MockFriendToken("token2"), MockUserId(2))
+	err := client.AddFriend(context.Background(), nil, MockFriendToken("token2"), MockUserID(2))
 	require.Error(t, err)
 }
 
@@ -101,8 +101,8 @@ func TestSendFriendRequest_Success(t *testing.T) {
 		Reply(200)
 
 	client := NewClient()
-	auth := &Authorization{Id: MockUserId(1), Token: MockToken("token")}
-	err := client.SendFriendRequest(context.Background(), auth, MockUserId(2), MockUserAccessHash("hash2"))
+	auth := &Authorization{ID: MockUserID(1), Token: MockToken("token")}
+	err := client.SendFriendRequest(context.Background(), auth, MockUserID(2), MockUserAccessHash("hash2"))
 	require.NoError(t, err)
 }
 
@@ -114,7 +114,7 @@ func TestSendFriendRequest_Failed(t *testing.T) {
 		Reply(400)
 
 	client := NewClient()
-	err := client.SendFriendRequest(context.Background(), nil, MockUserId(2), MockUserAccessHash("hash2"))
+	err := client.SendFriendRequest(context.Background(), nil, MockUserID(2), MockUserAccessHash("hash2"))
 	require.Error(t, err)
 }
 
@@ -130,8 +130,8 @@ func TestDeclineFriendRequest_Success(t *testing.T) {
 		Reply(200)
 
 	client := NewClient()
-	auth := &Authorization{Id: MockUserId(1), Token: MockToken("token")}
-	err := client.DeclineFriendRequest(context.Background(), auth, MockUserId(2), MockUserAccessHash("hash2"))
+	auth := &Authorization{ID: MockUserID(1), Token: MockToken("token")}
+	err := client.DeclineFriendRequest(context.Background(), auth, MockUserID(2), MockUserAccessHash("hash2"))
 	require.NoError(t, err)
 }
 
@@ -143,6 +143,6 @@ func TestDeclineFriendRequest_Failed(t *testing.T) {
 		Reply(400)
 
 	client := NewClient()
-	err := client.DeclineFriendRequest(context.Background(), nil, MockUserId(2), MockUserAccessHash("hash2"))
+	err := client.DeclineFriendRequest(context.Background(), nil, MockUserID(2), MockUserAccessHash("hash2"))
 	require.Error(t, err)
 }

@@ -20,13 +20,13 @@ func TestGetNetworkDetails_Success(t *testing.T) {
 		JSON(`{"friends":[{"id":2,"accessHash":"hash2","nickname":"tr3ble","description":"something2","interests":["mac"],"avatar":{"id":3,"accessHash":"hash3"}}]}`)
 
 	client := NewClient()
-	auth := &Authorization{Id: MockUserId(1), Token: MockToken("token")}
+	auth := &Authorization{ID: MockUserID(1), Token: MockToken("token")}
 	network, err := client.GetNetworkDetails(context.Background(), auth)
 
 	require.NoError(t, err)
 	require.Equal(t, &NetworkDetails{
 		Friends: []UserDetails{{
-			Id:          MockUserId(2),
+			ID:          MockUserID(2),
 			AccessHash:  MockUserAccessHash("hash2"),
 			Nickname:    MockNickname("tr3ble"),
 			Description: MockUserDescription("something2"),
@@ -34,7 +34,7 @@ func TestGetNetworkDetails_Success(t *testing.T) {
 				MockInterest("mac"),
 			}),
 			Avatar: &FileDescriptor{
-				Id:         MockFileId(3),
+				ID:         MockFileID(3),
 				AccessHash: MockFileAccessHash("hash3"),
 			},
 		}},

@@ -34,9 +34,7 @@ $(OUT_DIR):
 # formatting source code
 $(OUT_DIR)/fmt.cache: $(SRC) | $(OUT_DIR)
 	@echo ">> Formatting..."
-	@gofmt -s -w .
-	@echo ">> Formatted."
-	@touch $@
+	@gofmt -s -w . @echo ">> Formatted." @touch $@
 
 # linting source code
 $(OUT_DIR)/lint.cache: $(SRC) | $(OUT_DIR)

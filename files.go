@@ -7,25 +7,25 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/url"
-	"path"
+	"path/filepath"
 )
 
 // FileDescriptor is a helper structure for composing file's ID and AccessHash.
 type FileDescriptor struct {
-	Id         FileId         `json:"id"`
+	ID         FileID         `json:"id"`
 	AccessHash FileAccessHash `json:"accessHash"`
 }
 
 type uploadFileResponse struct {
-	Id         FileId         `json:"id"`
+	ID         FileID         `json:"id"`
 	AccessHash FileAccessHash `json:"accessHash"`
 }
 
 // GetFileURL returns file access URL for corresponding descriptor.
 func (c *Client) GetFileURL(fd *FileDescriptor) (string, error) {
-	url, err := url.JoinPath(c.url, fmt.Sprintf("/files/download/%d/%s", fd.Id.value, fd.AccessHash.value))
+	url, err := url.JoinPath(c.url, fmt.Sprintf("/files/download/%d/%s", fd.ID.value, fd.AccessHash.value))
 	if err != nil {
-		return "", fmt.Errorf("invalid path: %s + %s", c.url, fmt.Sprintf("/files/download/%d/%s", fd.Id.value, fd.AccessHash.value))
+		return "", fmt.Errorf("invalid path: %s + %s", c.url, fmt.Sprintf("/files/download/%d/%s", fd.ID.value, fd.AccessHash.value))
 	}
 
 	return url, nil
@@ -51,6 +51,7 @@ func (c *Client) DownloadFile(ctx context.Context, fd *FileDescriptor) (io.ReadC
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		return resp.Body, nil
 	}
+	defer resp.Body.Close() // nolint:errcheck
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
@@ -64,14 +65,19 @@ func (c *Client) DownloadFile(ctx context.Context, fd *FileDescriptor) (io.ReadC
 // It accepts filename by which file will be saved on server, and reader from which file will be read.
 func (c *Client) UploadFile(ctx context.Context, filename string, reader io.Reader) (*FileDescriptor, error) {
 	pr, pw := io.Pipe()
+	defer pr.Close() // nolint:errcheck
+
 	writer := multipart.NewWriter(pw)
-	filename = path.Base(filename)
+	filename = filepath.Base(filename)
 
 	go func() {
 		var err error
 		defer func() {
-			_ = writer.Close()
-			_ = pw.CloseWithError(err)
+			if closeErr := writer.Close(); err == nil {
+				err = closeErr
+			}
+
+			_ = pw.CloseWithError(err) // will always return nil by design
 		}()
 
 		part, err := writer.CreateFormFile("file", filename)
@@ -87,7 +93,7 @@ func (c *Client) UploadFile(ctx context.Context, filename string, reader io.Read
 		return nil, fmt.Errorf("invalid path: %s + %s", c.url, "/files/upload")
 	}
 
-	req, err := http.NewRequestWithContext(ctx, "POST", completePath, pr)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, completePath, pr)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
@@ -101,7 +107,7 @@ func (c *Client) UploadFile(ctx context.Context, filename string, reader io.Read
 	}
 
 	return &FileDescriptor{
-		Id:         resp.Id,
+		ID:         resp.ID,
 		AccessHash: resp.AccessHash,
 	}, nil
 }
