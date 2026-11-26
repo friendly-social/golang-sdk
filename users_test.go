@@ -21,12 +21,12 @@ func TestGetSelfDetails_Success(t *testing.T) {
 		JSON(`{"id":1,"accessHash":"hash","nickname":"atennop","description":"something","interests":["vim"],"avatar":{"id":2,"accessHash":"hash2"}}`)
 
 	client := NewClient()
-	auth := &Authorization{ID: MockUserID(1), Token: MockToken("token")}
+	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
 	self, err := client.GetSelfDetails(context.Background(), auth)
 
 	require.NoError(t, err)
 	require.Equal(t, &UserDetails{
-		ID:          MockUserID(1),
+		ID:          NewUserID(1),
 		AccessHash:  MockUserAccessHash("hash"),
 		Nickname:    MockNickname("atennop"),
 		Description: MockUserDescription("something"),
@@ -34,7 +34,7 @@ func TestGetSelfDetails_Success(t *testing.T) {
 			MockInterest("vim"),
 		}),
 		Avatar: &FileDescriptor{
-			ID:         MockFileID(2),
+			ID:         NewFileID(2),
 			AccessHash: MockFileAccessHash("hash2"),
 		},
 	}, self)
@@ -64,12 +64,12 @@ func TestGetUserDetails_Success(t *testing.T) {
 		JSON(`{"id":2,"accessHash":"hash2","nickname":"tr3ble","description":"something2","interests":["mac"],"avatar":{"id":3,"accessHash":"hash3"},"socialLink":"https://google.com"}`)
 
 	client := NewClient()
-	auth := &Authorization{ID: MockUserID(1), Token: MockToken("token")}
-	user, err := client.GetUserDetails(context.Background(), auth, MockUserID(2), MockUserAccessHash("hash2"))
+	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
+	user, err := client.GetUserDetails(context.Background(), auth, NewUserID(2), MockUserAccessHash("hash2"))
 
 	require.NoError(t, err)
 	require.Equal(t, &UserDetails{
-		ID:          MockUserID(2),
+		ID:          NewUserID(2),
 		AccessHash:  MockUserAccessHash("hash2"),
 		Nickname:    MockNickname("tr3ble"),
 		Description: MockUserDescription("something2"),
@@ -77,7 +77,7 @@ func TestGetUserDetails_Success(t *testing.T) {
 			MockInterest("mac"),
 		}),
 		Avatar: &FileDescriptor{
-			ID:         MockFileID(3),
+			ID:         NewFileID(3),
 			AccessHash: MockFileAccessHash("hash3"),
 		},
 		SocialLink: MockSocialLink("https://google.com"),
@@ -92,7 +92,7 @@ func TestGetUserDetails_Failed(t *testing.T) {
 		Reply(400)
 
 	client := NewClient()
-	_, err := client.GetUserDetails(context.Background(), nil, MockUserID(2), MockUserAccessHash("hash2"))
+	_, err := client.GetUserDetails(context.Background(), nil, NewUserID(2), MockUserAccessHash("hash2"))
 	require.Error(t, err)
 }
 
@@ -138,7 +138,7 @@ func TestOptions(t *testing.T) {
 		{
 			name: "AvatarOption",
 			options: []editAccountOption{
-				EditAvatarOption(&FileDescriptor{ID: MockFileID(10), AccessHash: MockFileAccessHash("hash")}),
+				EditAvatarOption(&FileDescriptor{ID: NewFileID(10), AccessHash: MockFileAccessHash("hash")}),
 				EditAvatarOption(nil),
 			},
 			expectedBodies: []string{
@@ -170,7 +170,7 @@ func TestOptions(t *testing.T) {
 						Reply(200)
 
 					c := NewClient()
-					auth := &Authorization{ID: MockUserID(1), Token: MockToken("token")}
+					auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
 					err := c.EditAccount(context.Background(), auth, tc.options[i])
 					require.NoError(t, err)
 				})
@@ -205,7 +205,7 @@ func TestEditAccount_Success(t *testing.T) {
 		Reply(200)
 
 	c := NewClient()
-	auth := &Authorization{ID: MockUserID(1), Token: MockToken("token")}
+	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
 	err := c.EditAccount(context.Background(), auth, EditNicknameOption(MockNickname("atennop")), EditDescriptionOption(MockUserDescription("bio")))
 	require.NoError(t, err)
 }
@@ -218,7 +218,7 @@ func TestEditAccount_Failed(t *testing.T) {
 		Reply(400)
 
 	c := NewClient()
-	auth := &Authorization{ID: MockUserID(1), Token: MockToken("token")}
+	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
 	err := c.EditAccount(context.Background(), auth, EditNicknameOption(MockNickname("atennop")), EditDescriptionOption(MockUserDescription("bio")))
 	require.Error(t, err)
 }

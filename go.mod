@@ -1,4 +1,4 @@
-module github.com/friendly-social/golang-sdk
+module git.getfriend.ly/golang-sdk
 
 go 1.25.5
 

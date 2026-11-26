@@ -3,6 +3,7 @@ package sdk
 import (
 	"context"
 	"fmt"
+	"net/http"
 )
 
 // Authorization is a helper structure for composing user's ID, AccessHash and Token for authorization.
@@ -46,7 +47,7 @@ func (c *Client) Register(ctx context.Context, nickname Nickname, description Us
 	}
 
 	var resp registerResponse
-	err := c.do(ctx, nil, "POST", "/auth/generate", req, &resp)
+	err := c.do(ctx, nil, http.MethodPost, "/auth/generate", req, &resp)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create account: %w", err)
 	}
@@ -64,7 +65,7 @@ func (c *Client) SendLoginRequest(ctx context.Context, email Email, locale Email
 		Email: email,
 	}
 
-	httpReq, err := c.newRequest(ctx, nil, "POST", "/auth/email", req)
+	httpReq, err := c.request(ctx, nil, http.MethodPost, "/auth/email", req)
 	if err != nil {
 		return fmt.Errorf("failed to send login request: %w", err)
 	}
@@ -87,7 +88,7 @@ func (c *Client) ConfirmLogin(ctx context.Context, email Email, code EmailCode) 
 	}
 
 	var resp registerResponse
-	err := c.do(ctx, nil, "POST", "/auth/login", req, &resp)
+	err := c.do(ctx, nil, http.MethodPost, "/auth/login", req, &resp)
 	if err != nil {
 		return nil, fmt.Errorf("failed to login: %w", err)
 	}

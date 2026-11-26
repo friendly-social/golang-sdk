@@ -45,13 +45,13 @@ func TestDo_Success(t *testing.T) {
 
 	client := NewClient()
 	auth := &Authorization{
-		ID:         MockUserID(1),
+		ID:         NewUserID(1),
 		Token:      MockToken("token"),
 		AccessHash: MockUserAccessHash("hash"),
 	}
 
 	var resp struct{ Trollge string }
-	err := client.do(context.Background(), auth, "GET", "/ping", struct{ Field string }{"something interesting"}, &resp)
+	err := client.do(context.Background(), auth, http.MethodGet, "/ping", struct{ Field string }{"something interesting"}, &resp)
 
 	require.NoError(t, err)
 	require.Equal(t, struct{ Trollge string }{"trollge"}, resp)
@@ -69,7 +69,7 @@ func TestDo_Cancel(t *testing.T) {
 	defer cancel()
 
 	client := NewClient()
-	err := client.do(ctx, nil, "GET", "/ping", nil, nil)
+	err := client.do(ctx, nil, http.MethodGet, "/ping", nil, nil)
 
 	require.Error(t, err)
 	require.ErrorIs(t, err, context.DeadlineExceeded)
@@ -77,7 +77,7 @@ func TestDo_Cancel(t *testing.T) {
 
 func TestDo_FailedToMarshalBody(t *testing.T) {
 	client := NewClient()
-	err := client.do(context.Background(), nil, "GET", "/ping", func() {}, nil)
+	err := client.do(context.Background(), nil, http.MethodGet, "/ping", func() {}, nil)
 	require.Error(t, err)
 }
 
@@ -85,7 +85,7 @@ func TestDo_InvalidURL(t *testing.T) {
 	client := NewClient().
 		WithBaseURL("::invalid")
 
-	err := client.do(context.Background(), nil, "GET", "/ping", nil, nil)
+	err := client.do(context.Background(), nil, http.MethodGet, "/ping", nil, nil)
 	require.Error(t, err)
 }
 
@@ -116,7 +116,7 @@ func TestDo_APIError(t *testing.T) {
 				Body(io.NopCloser(strings.NewReader(string(tc.body))))
 
 			client := NewClient()
-			err := client.do(context.Background(), nil, "GET", "/ping", nil, nil)
+			err := client.do(context.Background(), nil, http.MethodGet, "/ping", nil, nil)
 
 			var apiError APIError
 			require.ErrorAs(t, err, &apiError)
@@ -136,9 +136,11 @@ func TestDo_InvalidResponse(t *testing.T) {
 
 	var resp any
 	client := NewClient()
-	err := client.do(context.Background(), nil, "GET", "/ping", nil, &resp)
+	err := client.do(context.Background(), nil, http.MethodGet, "/ping", nil, &resp)
 	require.Error(t, err)
 }
+
+// START TestDo_FailedToReadError
 
 type errorReader struct{}
 
@@ -158,6 +160,8 @@ func TestDo_FailedToReadError(t *testing.T) {
 		})
 
 	client := NewClient()
-	err := client.do(context.Background(), nil, "GET", "/ping", nil, nil)
+	err := client.do(context.Background(), nil, http.MethodGet, "/ping", nil, nil)
 	require.Error(t, err)
 }
+
+// END TestDo_FailedToReadError

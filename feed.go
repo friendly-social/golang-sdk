@@ -3,6 +3,7 @@ package sdk
 import (
 	"context"
 	"fmt"
+	"net/http"
 )
 
 // FeedEntry represents single entry from the Feed.
@@ -21,7 +22,7 @@ type FeedQueue struct {
 // GetFeedQueue returns FeedQueue structure for provided Authorization.
 func (c *Client) GetFeedQueue(ctx context.Context, auth *Authorization) (*FeedQueue, error) {
 	var feed FeedQueue
-	err := c.do(ctx, auth, "GET", "/feed/queue", nil, &feed)
+	err := c.do(ctx, auth, http.MethodGet, "/feed/queue", nil, &feed)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get feed queue: %w", err)
 	}

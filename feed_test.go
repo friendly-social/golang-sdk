@@ -20,7 +20,7 @@ func TestGetFeedQueue_Success(t *testing.T) {
 		JSON(`{"entries":[{"isExtendedNetwork":true,"commonFriends":[],"details":{"id":2},"isRequest":true}]}`)
 
 	client := NewClient()
-	auth := &Authorization{ID: MockUserID(1), Token: MockToken("token")}
+	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
 	feed, err := client.GetFeedQueue(context.Background(), auth)
 
 	require.NoError(t, err)
@@ -29,7 +29,7 @@ func TestGetFeedQueue_Success(t *testing.T) {
 			IsRequest:         true,
 			IsExtendedNetwork: true,
 			CommonFriends:     []UserDetails{},
-			Details:           UserDetails{ID: MockUserID(2)},
+			Details:           UserDetails{ID: NewUserID(2)},
 		}},
 	}, feed)
 }

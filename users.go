@@ -3,6 +3,7 @@ package sdk
 import (
 	"context"
 	"fmt"
+	"net/http"
 )
 
 // UserDetails represents complete information about some user: ID, AccessHash, Nickname, Description, list of Interests and Avatar.
@@ -33,7 +34,7 @@ type editAccountRequest struct {
 // GetSelfDetails returns UserDetails structure for provided Authorization data.
 func (c *Client) GetSelfDetails(ctx context.Context, auth *Authorization) (*UserDetails, error) {
 	var details UserDetails
-	err := c.do(ctx, auth, "GET", "/users/details", nil, &details)
+	err := c.do(ctx, auth, http.MethodGet, "/users/details", nil, &details)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get self details: %w", err)
 	}
@@ -44,7 +45,7 @@ func (c *Client) GetSelfDetails(ctx context.Context, auth *Authorization) (*User
 // GetUserDetails returns UserDetails for provided user's ID and AccessHash from provided Authorization's perspective.
 func (c *Client) GetUserDetails(ctx context.Context, auth *Authorization, userID UserID, accessHash UserAccessHash) (*UserDetails, error) {
 	var details UserDetails
-	err := c.do(ctx, auth, "GET", fmt.Sprintf("/users/details/%d/%s", userID.value, accessHash.value), nil, &details)
+	err := c.do(ctx, auth, http.MethodGet, fmt.Sprintf("/users/details/%d/%s", userID.value, accessHash.value), nil, &details)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get user details: %w", err)
 	}
@@ -98,7 +99,7 @@ func (c *Client) EditAccount(ctx context.Context, auth *Authorization, opts ...e
 		opt(&req)
 	}
 
-	err := c.do(ctx, auth, "PATCH", "/users/edit", req, nil)
+	err := c.do(ctx, auth, http.MethodPatch, "/users/edit", req, nil)
 	if err != nil {
 		return fmt.Errorf("failed to edit account: %w", err)
 	}

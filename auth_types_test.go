@@ -8,10 +8,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func MockUserID(i int64) UserID {
-	return UserID{value: i}
-}
-
 func MockUserAccessHash(s string) UserAccessHash {
 	return UserAccessHash{value: s}
 }

@@ -7,7 +7,6 @@ import (
 
 var (
 	ErrFriendTokenLengthMustBe256 = fmt.Errorf("friend token must be 256 characters length")
-	ErrFriendTokenExpired         = fmt.Errorf("friend token expired")
 )
 
 // --- FRIEND TOKEN

@@ -3,51 +3,56 @@ This is the official Go SDK for interacting with Friendly API.
 
 ## Installation 
 ```bash
-go get github.com/friendly-social/golang-sdk
+go get git.getfriend.ly/golang-sdk@latest
 ```
 
 ## Quick Start
 All API interactions are done through `sdk.Client` struct. For example:
 ```go
+package main
+
 import (
 	"context"
 	"fmt"
 	"log"
+	"os"
 
-	sdk "github.com/friendly-social/golang-sdk"
+	sdk "git.getfriend.ly/golang-sdk"
 )
 
 func main() {
 	client := sdk.NewClient()
 	ctx := context.Background()
 
-	nickname, _ := NewNickname("atennop")
-	description, _ := NewUserDescription("the author of this SDK")
-	socialLink, _ := NewSocialLink("https://github.com/Atennop1")
+	// you obviously need to handle all these errors but i won't put a wall of if's in the README.md
+	nickname, _ := sdk.NewNickname("atennop")
+	description, _ := sdk.NewUserDescription("the author of this SDK")
+	socialLink, _ := sdk.NewSocialLink("https://github.com/Atennop1")
 
-	interest1, _ := NewInterest("programming")
-	interest2, _ := NewInterest("learning")
-	interests, _ := NewInterests(interest1, interest2)
+	interest1, _ := sdk.NewInterest("programming")
+	interest2, _ := sdk.NewInterest("learning")
+	interests, _ := sdk.NewInterests(interest1, interest2)
 
-	avatarId := NewFileId(1)
-	avatarHash, _ := NewFileAccessHash("very-long-hash")
-	avatar := &FileDescriptor{Id: avatarId, AccessHash: avatarHash}
+	file, _ := os.Open("photo.png")
+	avatar, _ := client.UploadFile(ctx, file.Name(), file)
+	_ = file.Close()
 
 	auth, err := client.Register(ctx, nickname, description, interests, avatar, socialLink)
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	fmt.Printf("Leaked Data:\nID: %d\nToken: %s\nAccessHash: %s\n", auth.Id, auth.Token, auth.AccessHash)
+	fmt.Printf("Leaked Data:\nID: %d\nToken: %s\nAccessHash: %s\n", auth.ID.Value(), auth.Token.Value(), auth.AccessHash.Value())
 }
 ```
 
 ## Features
-- Lightweight wrapper around plain net/http
-- Streaming file uploads/downloads
+- Lightweight wrapper around plain `net/http`
+- Streaming file uploads and downloads
 - Context-aware requests
-- Typed sentinel errors
+- Strongly typed primitives with sentinel validation errors
+- Structured `APIError` responses for API failures
 - 100% test coverage
 
 ## Contributing
-PRs are welcome! Please ensure that public APIs remain backward compatible and that all tests pass, and your changes will be merged :)
+PRs are welcome! Please ensure that your code works and is covered with passing (hopefully) tests, and your changes will be merged :)

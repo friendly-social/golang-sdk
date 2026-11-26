@@ -21,8 +21,8 @@ func TestLinkEmail_Success(t *testing.T) {
 		Reply(200)
 
 	c := NewClient()
-	auth := &Authorization{ID: MockUserID(1), Token: MockToken("token")}
-	err := c.LinkEmail(context.Background(), auth, MockEmail("example@example.com"), MockEmailLocale("ru"))
+	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
+	err := c.LinkEmail(context.Background(), auth, MockEmail("example@example.com"), NewEmailLocale("ru"))
 	require.NoError(t, err)
 }
 
@@ -34,7 +34,7 @@ func TestLinkEmail_Taken(t *testing.T) {
 		Reply(409)
 
 	c := NewClient()
-	err := c.LinkEmail(context.Background(), nil, MockEmail("example@example.com"), MockEmailLocale("ru"))
+	err := c.LinkEmail(context.Background(), nil, MockEmail("example@example.com"), NewEmailLocale("ru"))
 	require.Error(t, err)
 	require.ErrorIs(t, err, ErrEmailTaken)
 }
@@ -47,13 +47,13 @@ func TestLinkEmail_Failed(t *testing.T) {
 		Reply(400)
 
 	c := NewClient()
-	err := c.LinkEmail(context.Background(), nil, MockEmail("example@example.com"), MockEmailLocale("ru"))
+	err := c.LinkEmail(context.Background(), nil, MockEmail("example@example.com"), NewEmailLocale("ru"))
 	require.Error(t, err)
 }
 
 func TestLinkEmail_NewRequestFailed(t *testing.T) {
 	c := NewClient()
-	err := c.LinkEmail(nil, nil, MockEmail("example@example.com"), MockEmailLocale("ru")) //nolint:staticcheck
+	err := c.LinkEmail(nil, nil, MockEmail("example@example.com"), NewEmailLocale("ru")) //nolint:staticcheck
 	require.Error(t, err)
 }
 
@@ -69,7 +69,7 @@ func TestConfirmEmail_Success(t *testing.T) {
 		Reply(200)
 
 	c := NewClient()
-	auth := &Authorization{ID: MockUserID(1), Token: MockToken("token")}
+	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
 	err := c.ConfirmEmail(context.Background(), auth, MockEmailCode(11111111))
 	require.NoError(t, err)
 }
@@ -97,7 +97,7 @@ func TestUnlinkEmail_Success(t *testing.T) {
 		Reply(200)
 
 	c := NewClient()
-	auth := &Authorization{ID: MockUserID(1), Token: MockToken("token")}
+	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
 	err := c.UnlinkEmail(context.Background(), auth)
 	require.NoError(t, err)
 }

@@ -16,10 +16,6 @@ func MockEmailCode(i int64) EmailCode {
 	return EmailCode{value: i}
 }
 
-func MockEmailLocale(s string) EmailLocale {
-	return EmailLocale{value: s}
-}
-
 func TestEmailTypes(t *testing.T) {
 	t.Run("Email", func(t *testing.T) {
 		email, err := NewEmail("example@example.com")
@@ -71,7 +67,7 @@ func TestEmailTypes(t *testing.T) {
 
 	t.Run("EmailLocale", func(t *testing.T) {
 		locale := NewEmailLocale("ru")
-		require.Equal(t, MockEmailLocale("ru"), locale)
+		require.Equal(t, NewEmailLocale("ru"), locale)
 		require.Equal(t, "ru", locale.Value())
 
 		data, err := json.Marshal(locale)

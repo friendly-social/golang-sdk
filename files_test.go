@@ -14,7 +14,7 @@ import (
 )
 
 func TestGetFileURL_Success(t *testing.T) {
-	descriptor := &FileDescriptor{ID: MockFileID(1), AccessHash: MockFileAccessHash("hash")}
+	descriptor := &FileDescriptor{ID: NewFileID(1), AccessHash: MockFileAccessHash("hash")}
 	client := NewClient()
 
 	url, err := client.GetFileURL(descriptor)
@@ -23,9 +23,8 @@ func TestGetFileURL_Success(t *testing.T) {
 }
 
 func TestGetFileURL_InvalidURL(t *testing.T) {
-	descriptor := &FileDescriptor{ID: MockFileID(1), AccessHash: MockFileAccessHash("hash")}
-	client := NewClient().
-		WithBaseURL("::invalid")
+	descriptor := &FileDescriptor{ID: NewFileID(1), AccessHash: MockFileAccessHash("hash")}
+	client := NewClient().WithBaseURL("::invalid")
 
 	_, err := client.GetFileURL(descriptor)
 	require.Error(t, err)
@@ -57,14 +56,13 @@ func TestUploadFile_Success(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client := NewClient().
-		WithBaseURL(ts.URL)
+	client := NewClient().WithBaseURL(ts.URL)
 
 	file := strings.NewReader("hello world")
 	fd, err := client.UploadFile(context.Background(), "file.txt", file)
 
 	require.NoError(t, err)
-	require.Equal(t, &FileDescriptor{ID: MockFileID(123), AccessHash: MockFileAccessHash("hash")}, fd)
+	require.Equal(t, &FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}, fd)
 }
 
 func TestUploadFile_Canceled(t *testing.T) {
@@ -134,9 +132,7 @@ func TestUploadFile_ClosedBeforeBoundary(t *testing.T) {
 // END TestUploadFile_ClosedBeforeBoundary
 
 func TestUploadFile_InvalidURL(t *testing.T) {
-	client := NewClient().
-		WithBaseURL("::invalid")
-
+	client := NewClient().WithBaseURL("::invalid")
 	file := strings.NewReader("hello world")
 	_, err := client.UploadFile(context.Background(), "file.txt", file)
 
@@ -159,10 +155,8 @@ func TestDownloadFile_Success(t *testing.T) {
 	}))
 	defer ts.Close() //nolint:errcheck
 
-	client := NewClient().
-		WithBaseURL(ts.URL)
-
-	fd := &FileDescriptor{ID: MockFileID(123), AccessHash: MockFileAccessHash("hash")}
+	client := NewClient().WithBaseURL(ts.URL)
+	fd := &FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}
 	reader, err := client.DownloadFile(context.Background(), fd)
 	require.NoError(t, err)
 
@@ -174,9 +168,8 @@ func TestDownloadFile_Success(t *testing.T) {
 }
 
 func TestDownloadFile_InvalidURL(t *testing.T) {
-	fd := &FileDescriptor{ID: MockFileID(1), AccessHash: MockFileAccessHash("hash")}
-	client := NewClient().
-		WithBaseURL("::invalid")
+	fd := &FileDescriptor{ID: NewFileID(1), AccessHash: MockFileAccessHash("hash")}
+	client := NewClient().WithBaseURL("::invalid")
 
 	_, err := client.DownloadFile(context.Background(), fd)
 	require.Error(t, err)
@@ -191,7 +184,7 @@ func TestDownloadFile_Cancel(t *testing.T) {
 		Delay(100 * time.Hour)
 
 	client := NewClient()
-	fd := &FileDescriptor{ID: MockFileID(123), AccessHash: MockFileAccessHash("hash")}
+	fd := &FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
 	defer cancel()
@@ -222,7 +215,7 @@ func TestDownloadFile_Error(t *testing.T) {
 			Body(io.NopCloser(strings.NewReader(string(tc.body))))
 
 		client := NewClient()
-		fd := &FileDescriptor{ID: MockFileID(123), AccessHash: MockFileAccessHash("hash")}
+		fd := &FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}
 		_, err := client.DownloadFile(context.Background(), fd)
 
 		var apiError APIError
@@ -234,7 +227,7 @@ func TestDownloadFile_Error(t *testing.T) {
 
 func TestDownloadFile_NewRequestFailed(t *testing.T) {
 	client := NewClient()
-	fd := &FileDescriptor{ID: MockFileID(123), AccessHash: MockFileAccessHash("hash")}
+	fd := &FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}
 
 	_, err := client.DownloadFile(nil, fd) //nolint:staticcheck
 	require.Error(t, err)
@@ -252,7 +245,7 @@ func TestDownloadFile_FailedToReadError(t *testing.T) {
 		})
 
 	client := NewClient()
-	fd := &FileDescriptor{ID: MockFileID(123), AccessHash: MockFileAccessHash("hash")}
+	fd := &FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}
 	_, err := client.DownloadFile(context.Background(), fd)
 	require.Error(t, err)
 }

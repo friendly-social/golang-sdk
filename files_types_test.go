@@ -8,10 +8,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func MockFileID(i int64) FileID {
-	return FileID{value: i}
-}
-
 func MockFileAccessHash(s string) FileAccessHash {
 	return FileAccessHash{value: s}
 }

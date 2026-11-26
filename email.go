@@ -25,7 +25,7 @@ func (c *Client) LinkEmail(ctx context.Context, auth *Authorization, email Email
 		Email: email,
 	}
 
-	httpReq, err := c.newRequest(ctx, auth, "POST", "/email/link", req)
+	httpReq, err := c.request(ctx, auth, http.MethodPost, "/email/link", req)
 	if err != nil {
 		return fmt.Errorf("failed to link e-mail: %w", err)
 	}
@@ -51,7 +51,7 @@ func (c *Client) ConfirmEmail(ctx context.Context, auth *Authorization, code Ema
 		Code: code,
 	}
 
-	err := c.do(ctx, auth, "POST", "/email/confirm", req, nil)
+	err := c.do(ctx, auth, http.MethodPost, "/email/confirm", req, nil)
 	if err != nil {
 		return err
 	}
@@ -61,7 +61,7 @@ func (c *Client) ConfirmEmail(ctx context.Context, auth *Authorization, code Ema
 
 // UnlinkEmail sends request for unlinking currently linking e-mail of Authorization.
 func (c *Client) UnlinkEmail(ctx context.Context, auth *Authorization) error {
-	err := c.do(ctx, auth, "POST", "/email/unlink", nil, nil)
+	err := c.do(ctx, auth, http.MethodPost, "/email/unlink", nil, nil)
 	if err != nil {
 		return err
 	}
