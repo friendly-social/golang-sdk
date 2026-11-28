@@ -14,7 +14,7 @@ type UserDetails struct {
 	Description UserDescription `json:"description"`
 	Interests   Interests       `json:"interests"`
 	Avatar      *FileDescriptor `json:"avatar"`
-	SocialLink  SocialLink      `json:"socialLink"`
+	SocialLink  *SocialLink     `json:"socialLink"`
 }
 
 type editAccountOption func(*editAccountRequest)
@@ -28,7 +28,7 @@ type editAccountRequest struct {
 	Description *editAccountValue[UserDescription] `json:"description,omitempty"`
 	Interests   *editAccountValue[Interests]       `json:"interests,omitempty"`
 	Avatar      *editAccountValue[*FileDescriptor] `json:"avatar,omitempty"`
-	SocialLink  *editAccountValue[SocialLink]      `json:"socialLink,omitempty"`
+	SocialLink  *editAccountValue[*SocialLink]     `json:"socialLink,omitempty"`
 }
 
 // GetSelfDetails returns UserDetails structure for provided Authorization data.
@@ -82,9 +82,9 @@ func EditAvatarOption(avatar *FileDescriptor) editAccountOption {
 }
 
 // EditSocialLinkOption applies new SocialLink for editing account request.
-func EditSocialLinkOption(link SocialLink) editAccountOption {
+func EditSocialLinkOption(link *SocialLink) editAccountOption {
 	return func(r *editAccountRequest) {
-		r.SocialLink = &editAccountValue[SocialLink]{link}
+		r.SocialLink = &editAccountValue[*SocialLink]{link}
 	}
 }
 

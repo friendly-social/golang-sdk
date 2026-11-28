@@ -17,8 +17,8 @@ type registerRequest struct {
 	Nickname    Nickname        `json:"nickname"`
 	Description UserDescription `json:"description"`
 	Interests   Interests       `json:"interests"`
-	Avatar      *FileDescriptor `json:"avatar"`
-	SocialLink  SocialLink      `json:"socialLink"`
+	Avatar      *FileDescriptor `json:"avatar,omitempty"`
+	SocialLink  *SocialLink     `json:"socialLink,omitempty"`
 }
 
 type registerResponse struct {
@@ -37,7 +37,7 @@ type confirmLoginRequest struct {
 }
 
 // Register makes request for creating account using provided data and returns Authorization structure.
-func (c *Client) Register(ctx context.Context, nickname Nickname, description UserDescription, interests Interests, avatar *FileDescriptor, link SocialLink) (*Authorization, error) {
+func (c *Client) Register(ctx context.Context, nickname Nickname, description UserDescription, interests Interests, avatar *FileDescriptor, link *SocialLink) (*Authorization, error) {
 	req := registerRequest{
 		Nickname:    nickname,
 		Description: description,

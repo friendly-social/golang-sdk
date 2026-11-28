@@ -33,6 +33,29 @@ func TestRegister_Success(t *testing.T) {
 	}, auth)
 }
 
+func TestRegister_SuccessWithNoAvatarAndSocialLink(t *testing.T) {
+	defer gock.Off()
+
+	gock.New("https://api.getfriend.ly").
+		Post("/auth/generate").
+		JSON(`{"nickname":"atennop", "description":"bio","interests":["programming"]}`).
+		Reply(200).
+		JSON(`{"id":1,"token":"token","accessHash":"hash"}`)
+
+	client := NewClient()
+	auth, err := client.Register(context.Background(),
+		MockNickname("atennop"),
+		MockUserDescription("bio"),
+		MockInterests([]Interest{MockInterest("programming")}), nil, nil)
+
+	require.NoError(t, err)
+	require.Equal(t, &Authorization{
+		ID:         NewUserID(1),
+		Token:      MockToken("token"),
+		AccessHash: MockUserAccessHash("hash"),
+	}, auth)
+}
+
 func TestRegister_Failed(t *testing.T) {
 	defer gock.Off()
 

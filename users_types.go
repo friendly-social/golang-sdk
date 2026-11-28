@@ -3,9 +3,14 @@ package sdk
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 )
 
+var emailRegex = regexp.MustCompile(`^((http|https):\/\/)?\w+\.\w+.*$`)
+
 var (
+	ErrInvalidSocialLink = fmt.Errorf(`social link must satisfy the regex '^((http|https):\/\/)?\w+\.\w+.*$'`)
+
 	ErrTooLongNickname        = fmt.Errorf("nickname must be less than 256 characters length")
 	ErrTooLongUserDescription = fmt.Errorf("user description must be less than 1024 characters length")
 	ErrTooLongInterest        = fmt.Errorf("interest must be less than 64 characters length")
@@ -164,16 +169,20 @@ func (s SocialLink) Value() string {
 }
 
 // NewSocialLink creates new SocialLink or returns an error if length is more than 2048.
-func NewSocialLink(s string) (SocialLink, error) {
+func NewSocialLink(s string) (*SocialLink, error) {
 	if s == "" {
-		return SocialLink{}, ErrEmptySocialLink
+		return nil, ErrEmptySocialLink
 	}
 
 	if len(s) > 2048 {
-		return SocialLink{}, fmt.Errorf("length is %d: %w", len(s), ErrTooLongSocialLink)
+		return nil, fmt.Errorf("length is %d: %w", len(s), ErrTooLongSocialLink)
 	}
 
-	return SocialLink{value: s}, nil
+	if matched := emailRegex.MatchString(s); !matched {
+		return nil, fmt.Errorf("invalid string '%s': %w", s, ErrInvalidSocialLink)
+	}
+
+	return &SocialLink{value: s}, nil
 }
 
 func (l SocialLink) MarshalJSON() ([]byte, error) {

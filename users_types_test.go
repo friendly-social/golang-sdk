@@ -25,8 +25,8 @@ func MockInterests(i []Interest) Interests {
 	return Interests{value: i}
 }
 
-func MockSocialLink(s string) SocialLink {
-	return SocialLink{value: s}
+func MockSocialLink(s string) *SocialLink {
+	return &SocialLink{value: s}
 }
 
 func TestUsersTypes(t *testing.T) {
@@ -140,11 +140,15 @@ func TestUsersTypes(t *testing.T) {
 		require.Error(t, err)
 		require.ErrorIs(t, err, ErrEmptySocialLink)
 
+		_, err = NewSocialLink("fuck you faggot")
+		require.Error(t, err)
+		require.ErrorIs(t, err, ErrInvalidSocialLink)
+
 		data, err := json.Marshal(link)
 		require.NoError(t, err)
 		require.Equal(t, `"https://github.com/Atennop1"`, string(data))
 
-		var loadedLink SocialLink
+		var loadedLink *SocialLink
 		err = json.Unmarshal(data, &loadedLink)
 		require.NoError(t, err)
 		require.Equal(t, link, loadedLink)
