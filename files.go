@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"path/filepath"
+	"strconv"
 )
 
 // FileDescriptor is a helper structure for composing file's ID and AccessHash.
@@ -61,12 +62,37 @@ func (c *Client) DownloadFile(ctx context.Context, fd *FileDescriptor) (io.ReadC
 	return nil, fmt.Errorf("unexpected response: %w", APIError{Code: resp.StatusCode, Body: body})
 }
 
-// UploadFile uploads file from io.Reader to the server and returns corresponding descriptor.
-// It accepts filename by which file will be saved on server, and reader from which file will be read.
-func (c *Client) UploadFile(ctx context.Context, filename string, reader io.Reader) (*FileDescriptor, error) {
+// UploadFile uploads file to the server on behalf of Authorization and returns corresponding descriptor.
+// It accepts filename by which file will be saved on server, reader from which file will be read, and the size of the file.
+func (c *Client) UploadFile(ctx context.Context, auth *Authorization, filename string, reader io.Reader, size int64) (*FileDescriptor, error) {
+	file, err := c.send(ctx, auth, "/files/upload", filename, reader, size)
+	if err != nil {
+		return nil, fmt.Errorf("failed to upload file: %w", err)
+	}
+
+	return file, nil
+}
+
+// PreuploadFile uploads file to the server without Authorization and returns corresponding descriptor.
+// It accepts filename by which file will be saved on server, reader from which file will be read, and the size of the file.
+func (c *Client) PreuploadFile(ctx context.Context, filename string, reader io.Reader, size int64) (*FileDescriptor, error) {
+	file, err := c.send(ctx, nil, "/files/upload", filename, reader, size)
+	if err != nil {
+		return nil, fmt.Errorf("failed to preupload file: %w", err)
+	}
+
+	return file, nil
+}
+
+func (c *Client) send(ctx context.Context, auth *Authorization, endpoint string, filename string, reader io.Reader, size int64) (*FileDescriptor, error) {
+	if size < 0 {
+		return nil, fmt.Errorf("can't send the file with the size: %d", size)
+	}
+
 	pr, pw := io.Pipe()
 	defer pr.Close() // nolint:errcheck
 
+	limitedReader := io.LimitReader(reader, size)
 	writer := multipart.NewWriter(pw)
 	filename = filepath.Base(filename)
 
@@ -85,12 +111,12 @@ func (c *Client) UploadFile(ctx context.Context, filename string, reader io.Read
 			return
 		}
 
-		_, err = io.Copy(part, reader)
+		_, err = io.Copy(part, limitedReader)
 	}()
 
-	completePath, err := url.JoinPath(c.url, "/files/upload")
+	completePath, err := url.JoinPath(c.url, endpoint)
 	if err != nil {
-		return nil, fmt.Errorf("invalid path: %s + %s", c.url, "/files/upload")
+		return nil, fmt.Errorf("invalid path: %s + %s", c.url, endpoint)
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, completePath, pr)
@@ -99,11 +125,13 @@ func (c *Client) UploadFile(ctx context.Context, filename string, reader io.Read
 	}
 
 	req.Header.Set("Content-Type", writer.FormDataContentType())
+	req.Header.Set("X-File-Size", strconv.FormatInt(size, 10))
+	c.authorize(req, auth)
 
 	var resp uploadFileResponse
 	err = c.execute(req, &resp)
 	if err != nil {
-		return nil, fmt.Errorf("failed to upload file: %w", err)
+		return nil, fmt.Errorf("failed to send file: %w", err)
 	}
 
 	return &FileDescriptor{

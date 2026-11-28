@@ -35,6 +35,10 @@ func TestUploadFile_Success(t *testing.T) {
 		require.Equal(t, http.MethodPost, r.Method)
 		require.Equal(t, "/files/upload", r.URL.Path)
 
+		require.Equal(t, "1", r.Header["X-User-Id"][0])
+		require.Equal(t, "token", r.Header["X-Token"][0])
+		require.Equal(t, "11", r.Header["X-File-Size"][0])
+
 		err := r.ParseMultipartForm(1 << 20)
 		require.NoError(t, err)
 
@@ -56,16 +60,97 @@ func TestUploadFile_Success(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client := NewClient().WithBaseURL(ts.URL)
-
 	file := strings.NewReader("hello world")
-	fd, err := client.UploadFile(context.Background(), "file.txt", file)
+	client := NewClient().WithBaseURL(ts.URL)
+	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
+	fd, err := client.UploadFile(context.Background(), auth, "file.txt", file, file.Size())
 
 	require.NoError(t, err)
 	require.Equal(t, &FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}, fd)
 }
 
-func TestUploadFile_Canceled(t *testing.T) {
+func TestUploadFile_Failed(t *testing.T) {
+	client := NewClient()
+	_, err := client.UploadFile(context.Background(), nil, "", nil, 0)
+	require.Error(t, err)
+}
+
+func TestPreuploadFile_Success(t *testing.T) {
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, http.MethodPost, r.Method)
+		require.Equal(t, "/files/upload", r.URL.Path)
+
+		require.Equal(t, "11", r.Header["X-File-Size"][0])
+		require.Equal(t, 0, len(r.Header["X-User-Id"]))
+		require.Equal(t, 0, len(r.Header["X-Token"]))
+
+		err := r.ParseMultipartForm(1 << 20)
+		require.NoError(t, err)
+
+		file, header, err := r.FormFile("file")
+		require.NoError(t, err)
+		defer file.Close() //nolint:errcheck
+		require.Equal(t, "file.txt", header.Filename)
+
+		data, err := io.ReadAll(file)
+		require.NoError(t, err)
+		require.Equal(t, "hello world", string(data))
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{
+			"id": 123,
+			"accessHash": "hash"
+		}`))
+	}))
+	defer ts.Close()
+
+	file := strings.NewReader("hello world")
+	client := NewClient().WithBaseURL(ts.URL)
+	fd, err := client.PreuploadFile(context.Background(), "file.txt", file, file.Size())
+
+	require.NoError(t, err)
+	require.Equal(t, &FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}, fd)
+}
+
+func TestPreuploadFile_Truncated(t *testing.T) {
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		err := r.ParseMultipartForm(1 << 20)
+		require.NoError(t, err)
+
+		file, header, err := r.FormFile("file")
+		require.NoError(t, err)
+		defer file.Close() //nolint:errcheck
+		require.Equal(t, "file.txt", header.Filename)
+
+		data, err := io.ReadAll(file)
+		require.NoError(t, err)
+		require.Equal(t, "hello", string(data))
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{
+			"id": 123,
+			"accessHash": "hash"
+		}`))
+	}))
+	defer ts.Close()
+
+	file := strings.NewReader("hello world")
+	client := NewClient().WithBaseURL(ts.URL)
+	fd, err := client.send(context.Background(), nil, "/files/upload", "file.txt", file, 5)
+
+	require.NoError(t, err)
+	require.Equal(t, &FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}, fd)
+}
+
+func TestPreuploadFile_Failed(t *testing.T) {
+	client := NewClient()
+	_, err := client.PreuploadFile(context.Background(), "", nil, 0)
+	require.Error(t, err)
+}
+
+func TestSend_Canceled(t *testing.T) {
 	defer gock.Off()
 
 	gock.New("https://api.getfriend.ly").
@@ -79,22 +164,30 @@ func TestUploadFile_Canceled(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
 	defer cancel()
 
-	_, err := client.UploadFile(ctx, "file.txt", file)
+	_, err := client.send(ctx, nil, "/files/upload", "file.txt", file, file.Size())
 	require.Error(t, err)
 }
 
-func TestUploadFile_AlreadyClosed(t *testing.T) {
+func TestSend_AlreadyClosed(t *testing.T) {
 	client := NewClient()
 	file := strings.NewReader("hello world")
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	_, err := client.UploadFile(ctx, "file.txt", file)
+	_, err := client.send(ctx, nil, "/files/upload", "file.txt", file, file.Size())
 	require.Error(t, err)
 }
 
-// START TestUploadFile_ClosedBeforeBoundary
+func TestSend_InvalidSize(t *testing.T) {
+	client := NewClient()
+	file := strings.NewReader("hello world")
+
+	_, err := client.send(context.Background(), nil, "", "file.txt", file, -1)
+	require.Error(t, err)
+}
+
+// START TestSend_ClosedBeforeBoundary
 
 type cancelOnEOFReader struct {
 	r      io.Reader
@@ -110,7 +203,7 @@ func (r *cancelOnEOFReader) Read(p []byte) (int, error) {
 	return n, err
 }
 
-func TestUploadFile_ClosedBeforeBoundary(t *testing.T) {
+func TestSend_ClosedBeforeBoundary(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.Copy(io.Discard, r.Body)
 	}))
@@ -125,25 +218,25 @@ func TestUploadFile_ClosedBeforeBoundary(t *testing.T) {
 		cancel: cancel,
 	}
 
-	_, err := client.UploadFile(ctx, "file.txt", file)
+	_, err := client.send(ctx, nil, "/files/upload", "file.txt", file, 1)
 	require.Error(t, err)
 }
 
-// END TestUploadFile_ClosedBeforeBoundary
+// END TestSend_ClosedBeforeBoundary
 
-func TestUploadFile_InvalidURL(t *testing.T) {
+func TestSend_InvalidURL(t *testing.T) {
 	client := NewClient().WithBaseURL("::invalid")
 	file := strings.NewReader("hello world")
-	_, err := client.UploadFile(context.Background(), "file.txt", file)
 
+	_, err := client.send(context.Background(), nil, "/files/upload", "file.txt", file, 1)
 	require.Error(t, err)
 }
 
-func TestUploadFile_CreatingRequestFailed(t *testing.T) {
+func TestSend_CreatingRequestFailed(t *testing.T) {
 	client := NewClient()
 	file := strings.NewReader("hello world")
 
-	_, err := client.UploadFile(nil, "file.txt", file) //nolint:staticcheck
+	_, err := client.send(nil, nil, "/files/upload", "file.txt", file, 1) //nolint:staticcheck
 	require.Error(t, err)
 }
 

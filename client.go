@@ -23,6 +23,8 @@ type APIError struct {
 	Body []byte
 }
 
+var _ error = *new(APIError)
+
 func (e APIError) Error() string {
 	return fmt.Sprintf("HTTP error with code %d, returned body:\n%s", e.Code, string(e.Body))
 }
@@ -86,12 +88,16 @@ func (c *Client) request(ctx context.Context, auth *Authorization, method, path 
 	}
 
 	req.Header.Set("Content-Type", "application/json")
+	c.authorize(req, auth)
+
+	return req, nil
+}
+
+func (c *Client) authorize(req *http.Request, auth *Authorization) {
 	if auth != nil {
 		req.Header.Set("X-User-Id", fmt.Sprintf("%d", auth.ID.Value()))
 		req.Header.Set("X-Token", string(auth.Token.Value()))
 	}
-
-	return req, nil
 }
 
 func (c *Client) execute(req *http.Request, result any) error {

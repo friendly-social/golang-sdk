@@ -7,7 +7,7 @@ VERBOSE ?= 0
 COVERAGE ?= 0
 
 # recipes list
-.PHONY: test lint fmt clean
+.PHONY: clean fmt lint test 
 
 # source files for tracking changes
 SRC := $(shell find . -type f -name '*.go')
