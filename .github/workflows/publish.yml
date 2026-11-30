@@ -1,4 +1,4 @@
-name: SDK Deploy
+name: Verify SDK
 
 on:
   push:
@@ -37,12 +37,12 @@ jobs:
         run: go build ./...
 
       - name: Run Tests
-        run: go test ./... -v -race -coverprofile=coverage.out
+        run: make test VERBOSE=1 COVERAGE=1
 
       - name: Run Linters
         run: |
           go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
-          golangci-lint run
+          make lint
 
       - name: Check formatting
         run: gofmt -l .
