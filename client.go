@@ -105,7 +105,7 @@ func (c *Client) execute(req *http.Request, result any) error {
 	if err != nil {
 		return fmt.Errorf("failed to execute request: %w", err)
 	}
-	defer resp.Body.Close() //nolint:errcheck
+	defer resp.Body.Close() // nolint:errcheck
 
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		if result == nil {

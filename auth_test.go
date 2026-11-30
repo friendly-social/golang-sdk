@@ -102,7 +102,7 @@ func TestSendLoginRequest_Failed(t *testing.T) {
 
 func TestSendLoginRequest_NewRequestFailed(t *testing.T) {
 	client := NewClient()
-	err := client.SendLoginRequest(nil, MockEmail("example@example.com"), NewEmailLocale("ru")) //nolint:staticcheck
+	err := client.SendLoginRequest(nil, MockEmail("example@example.com"), NewEmailLocale("ru")) // nolint:staticcheck
 	require.Error(t, err)
 }
 

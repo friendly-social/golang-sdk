@@ -53,7 +53,7 @@ func TestLinkEmail_Failed(t *testing.T) {
 
 func TestLinkEmail_NewRequestFailed(t *testing.T) {
 	c := NewClient()
-	err := c.LinkEmail(nil, nil, MockEmail("example@example.com"), NewEmailLocale("ru")) //nolint:staticcheck
+	err := c.LinkEmail(nil, nil, MockEmail("example@example.com"), NewEmailLocale("ru")) // nolint:staticcheck
 	require.Error(t, err)
 }
 

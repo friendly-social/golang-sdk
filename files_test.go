@@ -44,7 +44,7 @@ func TestUploadFile_Success(t *testing.T) {
 
 		file, header, err := r.FormFile("file")
 		require.NoError(t, err)
-		defer file.Close() //nolint:errcheck
+		defer file.Close() // nolint:errcheck
 		require.Equal(t, "file.txt", header.Filename)
 
 		data, err := io.ReadAll(file)
@@ -89,7 +89,7 @@ func TestPreuploadFile_Success(t *testing.T) {
 
 		file, header, err := r.FormFile("file")
 		require.NoError(t, err)
-		defer file.Close() //nolint:errcheck
+		defer file.Close() // nolint:errcheck
 		require.Equal(t, "file.txt", header.Filename)
 
 		data, err := io.ReadAll(file)
@@ -120,7 +120,7 @@ func TestPreuploadFile_Truncated(t *testing.T) {
 
 		file, header, err := r.FormFile("file")
 		require.NoError(t, err)
-		defer file.Close() //nolint:errcheck
+		defer file.Close() // nolint:errcheck
 		require.Equal(t, "file.txt", header.Filename)
 
 		data, err := io.ReadAll(file)
@@ -236,7 +236,7 @@ func TestSend_CreatingRequestFailed(t *testing.T) {
 	client := NewClient()
 	file := strings.NewReader("hello world")
 
-	_, err := client.send(nil, nil, "/files/upload", "file.txt", file, 1) //nolint:staticcheck
+	_, err := client.send(nil, nil, "/files/upload", "file.txt", file, 1) // nolint:staticcheck
 	require.Error(t, err)
 }
 
@@ -246,14 +246,14 @@ func TestDownloadFile_Success(t *testing.T) {
 		w.Header().Set("Content-Type", "application/octet-stream")
 		_, _ = w.Write([]byte("hello"))
 	}))
-	defer ts.Close() //nolint:errcheck
+	defer ts.Close() // nolint:errcheck
 
 	client := NewClient().WithBaseURL(ts.URL)
 	fd := &FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}
 	reader, err := client.DownloadFile(context.Background(), fd)
 	require.NoError(t, err)
 
-	defer reader.Close() //nolint:errcheck
+	defer reader.Close() // nolint:errcheck
 	data, err := io.ReadAll(reader)
 
 	require.NoError(t, err)
@@ -322,7 +322,7 @@ func TestDownloadFile_NewRequestFailed(t *testing.T) {
 	client := NewClient()
 	fd := &FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}
 
-	_, err := client.DownloadFile(nil, fd) //nolint:staticcheck
+	_, err := client.DownloadFile(nil, fd) // nolint:staticcheck
 	require.Error(t, err)
 }
 
