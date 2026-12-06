@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
+	"time"
 )
 
 var (
@@ -11,8 +13,7 @@ var (
 )
 
 type addFriendRequest struct {
-	UserID UserID       `json:"userId"`
-	Token  *FriendToken `json:"token"`
+	Token FriendToken `json:"token"`
 }
 
 type friendRequestRequest struct {
@@ -20,7 +21,7 @@ type friendRequestRequest struct {
 	AccessHash *UserAccessHash `json:"userAccessHash"`
 }
 
-type generateFriendTokenResponse struct {
+type regenerateFriendInvitationResponse struct {
 	Token FriendToken `json:"token"`
 }
 
@@ -28,22 +29,35 @@ type addFriendResponse struct {
 	Type string `json:"type"`
 }
 
-// GenerateFriendToken creates token for Authorization's user by which another users can add them.
-func (c *Client) GenerateFriendToken(ctx context.Context, auth *Authorization) (FriendToken, error) {
-	var resp generateFriendTokenResponse
-	err := c.do(ctx, auth, http.MethodPost, "/friends/generate", nil, &resp)
-	if err != nil {
-		return FriendToken{}, fmt.Errorf("failed to generate friend token: %w", err)
-	}
-
-	return resp.Token, nil
+// FriendInvitation contains a friend invitation token and its expiration time.
+type FriendInvitation struct {
+	Token      FriendToken `json:"token"`
+	Expiration time.Time   `json:"expiration"`
 }
 
-// AddFriend makes request to add user with provided FriendToken and ID to Authorization's friends list.
-func (c *Client) AddFriend(ctx context.Context, auth *Authorization, token FriendToken, userID UserID) error {
+// FriendInvitationDetails makes request to add user with provided FriendToken and ID to Authorization's friends list
+type FriendInvitationDetails struct {
+	Nickname    Nickname        `json:"nickname"`
+	Description UserDescription `json:"description"`
+	Avatar      *FileDescriptor `json:"avatar"`
+	Interests   Interests       `json:"interests"`
+}
+
+// GenerateFriendToken returns a friend invitation token and its expiration time for the authorized user.
+func (c *Client) GenerateFriendToken(ctx context.Context, auth *Authorization) (*FriendInvitation, error) {
+	var invitation FriendInvitation
+	err := c.do(ctx, auth, http.MethodPost, "/friends/generate", nil, &invitation)
+	if err != nil {
+		return nil, fmt.Errorf("failed to generate friend token: %w", err)
+	}
+
+	return &invitation, nil
+}
+
+// AddFriend accepts a friend invitation using its token.
+func (c *Client) AddFriend(ctx context.Context, auth *Authorization, token FriendToken) error {
 	req := addFriendRequest{
-		UserID: userID,
-		Token:  &token,
+		Token: token,
 	}
 
 	var resp addFriendResponse
@@ -52,11 +66,14 @@ func (c *Client) AddFriend(ctx context.Context, auth *Authorization, token Frien
 		return fmt.Errorf("failed to add friend: %w", err)
 	}
 
-	if resp.Type == "FriendTokenExpired" {
+	switch resp.Type {
+	case "Success":
+		return nil
+	case "FriendTokenExpired":
 		return ErrFriendTokenExpired
+	default:
+		return fmt.Errorf("unexpected add-friend result: %q", resp.Type)
 	}
-
-	return nil
 }
 
 // SendFriendRequest sends friend request from Authorization to user with provided ID and AccessHash.
@@ -87,4 +104,30 @@ func (c *Client) DeclineFriendRequest(ctx context.Context, auth *Authorization, 
 	}
 
 	return nil
+}
+
+// RegenerateFriendInvitation requests a replacement friend invitation token.
+func (c *Client) RegenerateFriendInvitation(ctx context.Context, auth *Authorization) (FriendToken, error) {
+	var response regenerateFriendInvitationResponse
+
+	err := c.do(ctx, auth, http.MethodPost, "/friends/generate/force", nil, &response)
+	if err != nil {
+		return FriendToken{}, fmt.Errorf("failed to regenerate friend invitation: %w", err)
+	}
+
+	return response.Token, nil
+}
+
+// GetFriendInvitationDetails returns the profile preview associated with an invitation token.
+func (c *Client) GetFriendInvitationDetails(ctx context.Context, auth *Authorization, token FriendToken) (*FriendInvitationDetails, error) {
+	path := "/friends/add/details/" + url.PathEscape(token.Value())
+
+	var details FriendInvitationDetails
+
+	err := c.do(ctx, auth, http.MethodGet, path, nil, &details)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get friend invitation details: %w", err)
+	}
+
+	return &details, nil
 }

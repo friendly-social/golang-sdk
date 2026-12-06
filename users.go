@@ -6,6 +6,13 @@ import (
 	"net/http"
 )
 
+// UserDetailsV2Response contains a user profile and, when provided by the server,
+// the user's common friends with the authorized user.
+type UserDetailsV2Response struct {
+	User          UserDetailsV2   `json:"user"`
+	CommonFriends []UserDetailsV2 `json:"commonFriends,omitempty"`
+}
+
 // UserDetails represents complete information about some user: ID, AccessHash, Nickname, Description, list of Interests and Avatar.
 type UserDetails struct {
 	ID          UserID          `json:"id"`
@@ -15,6 +22,20 @@ type UserDetails struct {
 	Interests   Interests       `json:"interests"`
 	Avatar      *FileDescriptor `json:"avatar"`
 	SocialLink  *SocialLink     `json:"socialLink"`
+}
+
+// UserDetailsV2 contains user profile information, a nullable email address,
+// and the user's relationship with the authorized user.
+type UserDetailsV2 struct {
+	ID          UserID          `json:"id"`
+	AccessHash  UserAccessHash  `json:"accessHash"`
+	Nickname    Nickname        `json:"nickname"`
+	Email       *Email          `json:"email"`
+	Description UserDescription `json:"description"`
+	Interests   Interests       `json:"interests"`
+	Avatar      *FileDescriptor `json:"avatar"`
+	SocialLink  *SocialLink     `json:"socialLink"`
+	Friendship  Friendship      `json:"friendship"`
 }
 
 type editAccountOption func(*editAccountRequest)
@@ -42,10 +63,34 @@ func (c *Client) GetSelfDetails(ctx context.Context, auth *Authorization) (*User
 	return &details, nil
 }
 
+// GetSelfDetailsV2 returns the authorized user's profile using the newer details
+// response format.
+func (c *Client) GetSelfDetailsV2(ctx context.Context, auth *Authorization) (*UserDetailsV2Response, error) {
+	var details UserDetailsV2Response
+	err := c.do(ctx, auth, http.MethodGet, "/users/details2", nil, &details)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get self details2: %w", err)
+	}
+
+	return &details, nil
+}
+
 // GetUserDetails returns UserDetails for provided user's ID and AccessHash from provided Authorization's perspective.
 func (c *Client) GetUserDetails(ctx context.Context, auth *Authorization, userID UserID, accessHash UserAccessHash) (*UserDetails, error) {
 	var details UserDetails
 	err := c.do(ctx, auth, http.MethodGet, fmt.Sprintf("/users/details/%d/%s", userID.value, accessHash.value), nil, &details)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get user details: %w", err)
+	}
+
+	return &details, nil
+}
+
+// GetUserDetailsV2 returns a user's profile and available common friends using
+// the newer details response format, from the authorized user's perspective.
+func (c *Client) GetUserDetailsV2(ctx context.Context, auth *Authorization, userID UserID, accessHash UserAccessHash) (*UserDetailsV2Response, error) {
+	var details UserDetailsV2Response
+	err := c.do(ctx, auth, http.MethodGet, fmt.Sprintf("/users/details2/%d/%s", userID.value, accessHash.value), nil, &details)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get user details: %w", err)
 	}

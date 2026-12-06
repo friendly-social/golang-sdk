@@ -192,3 +192,16 @@ func (l SocialLink) MarshalJSON() ([]byte, error) {
 func (l *SocialLink) UnmarshalJSON(bytes []byte) error {
 	return json.Unmarshal(bytes, &l.value)
 }
+
+// --- FRIENDSHIP ---
+
+// Friendship represents the authorized users's relationship with another user.
+type Friendship string
+
+const (
+	FriendshipNone             Friendship = "none"
+	FriendshipFriends          Friendship = "friends"
+	FriendshipIncomingRequest  Friendship = "incomingRequest"
+	FriendshipOutgoingRequest  Friendship = "outcomingRequest"
+	FriendshipOutgoiungDecline Friendship = "outgoingDecline"
+)

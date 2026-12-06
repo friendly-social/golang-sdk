@@ -36,6 +36,10 @@ type confirmLoginRequest struct {
 	Code  EmailCode `json:"code"`
 }
 
+type registerFirebaseTokenRequest struct {
+	FirebaseToken string `json:"firebaseToken"`
+}
+
 // Register makes request for creating account using provided data and returns Authorization structure.
 func (c *Client) Register(ctx context.Context, nickname Nickname, description UserDescription, interests Interests, avatar *FileDescriptor, link *SocialLink) (*Authorization, error) {
 	req := registerRequest{
@@ -98,4 +102,17 @@ func (c *Client) ConfirmLogin(ctx context.Context, email Email, code EmailCode) 
 		AccessHash: resp.AccessHash,
 		Token:      resp.Token,
 	}, nil
+}
+
+func (c *Client) RegisterFirebaseToken(ctx context.Context, auth *Authorization, token string) error {
+	request := registerFirebaseTokenRequest{
+		FirebaseToken: token,
+	}
+
+	err := c.do(ctx, auth, http.MethodPost, "/auth/firebase", request, nil)
+	if err != nil {
+		return fmt.Errorf("failed to register Firebase token: %w", err)
+	}
+
+	return nil
 }
