@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/url"
 	"time"
 )
 
@@ -12,8 +11,18 @@ var (
 	ErrFriendTokenExpired = fmt.Errorf("friend token expired")
 )
 
-type addFriendRequest struct {
-	Token FriendToken `json:"token"`
+// FriendInvitation contains a friend invitation token and its expiration time.
+type FriendInvitation struct {
+	Token      FriendToken `json:"token"`
+	Expiration time.Time   `json:"expiration"`
+}
+
+// FriendInvitationDetails represents information about the incoming FriendInvitation.
+type FriendInvitationDetails struct {
+	Nickname    Nickname        `json:"nickname"`
+	Description UserDescription `json:"description"`
+	Interests   Interests       `json:"interests"`
+	Avatar      *FileDescriptor `json:"avatar"`
 }
 
 type friendRequestRequest struct {
@@ -21,7 +30,7 @@ type friendRequestRequest struct {
 	AccessHash *UserAccessHash `json:"userAccessHash"`
 }
 
-type regenerateFriendInvitationResponse struct {
+type addFriendRequest struct {
 	Token FriendToken `json:"token"`
 }
 
@@ -29,32 +38,41 @@ type addFriendResponse struct {
 	Type string `json:"type"`
 }
 
-// FriendInvitation contains a friend invitation token and its expiration time.
-type FriendInvitation struct {
-	Token      FriendToken `json:"token"`
-	Expiration time.Time   `json:"expiration"`
-}
-
-// FriendInvitationDetails makes request to add user with provided FriendToken and ID to Authorization's friends list
-type FriendInvitationDetails struct {
-	Nickname    Nickname        `json:"nickname"`
-	Description UserDescription `json:"description"`
-	Avatar      *FileDescriptor `json:"avatar"`
-	Interests   Interests       `json:"interests"`
-}
-
-// GenerateFriendToken returns a friend invitation token and its expiration time for the authorized user.
-func (c *Client) GenerateFriendToken(ctx context.Context, auth *Authorization) (*FriendInvitation, error) {
-	var invitation FriendInvitation
-	err := c.do(ctx, auth, http.MethodPost, "/friends/generate", nil, &invitation)
+// GenerateFriendInvitation returns a FriendInvitation for the Authorization.
+func (c *Client) GenerateFriendInvitation(ctx context.Context, auth *Authorization) (FriendInvitation, error) {
+	var resp FriendInvitation
+	err := c.do(ctx, auth, http.MethodPost, "/friends/generate", nil, &resp)
 	if err != nil {
-		return nil, fmt.Errorf("failed to generate friend token: %w", err)
+		return FriendInvitation{}, fmt.Errorf("failed to generate friend token: %w", err)
 	}
 
-	return &invitation, nil
+	return resp, nil
 }
 
-// AddFriend accepts a friend invitation using its token.
+// RegenerateFriendInvitation returns a FriendInvitation for the Authorization which is guaranteed to be new.
+func (c *Client) RegenerateFriendInvitation(ctx context.Context, auth *Authorization) (FriendInvitation, error) {
+	var resp FriendInvitation
+
+	err := c.do(ctx, auth, http.MethodPost, "/friends/generate/force", nil, &resp)
+	if err != nil {
+		return FriendInvitation{}, fmt.Errorf("failed to regenerate friend invitation: %w", err)
+	}
+
+	return resp, nil
+}
+
+// GetFriendInvitationDetails returns the FriendInvitationDetails associated with the FriendToken.
+func (c *Client) GetFriendInvitationDetails(ctx context.Context, auth *Authorization, token FriendToken) (FriendInvitationDetails, error) {
+	var resp FriendInvitationDetails
+	err := c.do(ctx, auth, http.MethodGet, "/friends/add/details/"+token.Value(), nil, &resp)
+	if err != nil {
+		return FriendInvitationDetails{}, fmt.Errorf("failed to get friend invitation details: %w", err)
+	}
+
+	return resp, nil
+}
+
+// AddFriend accepts FriendInvitation using its FriendToken.
 func (c *Client) AddFriend(ctx context.Context, auth *Authorization, token FriendToken) error {
 	req := addFriendRequest{
 		Token: token,
@@ -72,11 +90,11 @@ func (c *Client) AddFriend(ctx context.Context, auth *Authorization, token Frien
 	case "FriendTokenExpired":
 		return ErrFriendTokenExpired
 	default:
-		return fmt.Errorf("unexpected add-friend result: %q", resp.Type)
+		return fmt.Errorf("unexpected result of adding friend: %q", resp.Type)
 	}
 }
 
-// SendFriendRequest sends friend request from Authorization to user with provided ID and AccessHash.
+// SendFriendRequest sends the friend request from Authorization to user with provided ID and AccessHash.
 func (c *Client) SendFriendRequest(ctx context.Context, auth *Authorization, userID UserID, accessHash UserAccessHash) error {
 	req := friendRequestRequest{
 		UserID:     userID,
@@ -91,7 +109,7 @@ func (c *Client) SendFriendRequest(ctx context.Context, auth *Authorization, use
 	return nil
 }
 
-// DeclineFriendRequest declines Authorization's request to user with provided ID and AccessHash.
+// DeclineFriendRequest declines the friend request from the user with provided ID and AccessHash to Authorization.
 func (c *Client) DeclineFriendRequest(ctx context.Context, auth *Authorization, userID UserID, accessHash UserAccessHash) error {
 	req := friendRequestRequest{
 		UserID:     userID,
@@ -104,30 +122,4 @@ func (c *Client) DeclineFriendRequest(ctx context.Context, auth *Authorization, 
 	}
 
 	return nil
-}
-
-// RegenerateFriendInvitation requests a replacement friend invitation token.
-func (c *Client) RegenerateFriendInvitation(ctx context.Context, auth *Authorization) (FriendToken, error) {
-	var response regenerateFriendInvitationResponse
-
-	err := c.do(ctx, auth, http.MethodPost, "/friends/generate/force", nil, &response)
-	if err != nil {
-		return FriendToken{}, fmt.Errorf("failed to regenerate friend invitation: %w", err)
-	}
-
-	return response.Token, nil
-}
-
-// GetFriendInvitationDetails returns the profile preview associated with an invitation token.
-func (c *Client) GetFriendInvitationDetails(ctx context.Context, auth *Authorization, token FriendToken) (*FriendInvitationDetails, error) {
-	path := "/friends/add/details/" + url.PathEscape(token.Value())
-
-	var details FriendInvitationDetails
-
-	err := c.do(ctx, auth, http.MethodGet, path, nil, &details)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get friend invitation details: %w", err)
-	}
-
-	return &details, nil
 }
