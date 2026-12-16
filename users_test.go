@@ -13,22 +13,23 @@ func TestGetSelfDetails_Success(t *testing.T) {
 	defer gock.Off()
 
 	gock.New("https://api.getfriend.ly").
-		Get("/users/details").
+		Get("/users/details2").
 		MatchHeader("Content-Type", "application/json").
 		MatchHeader("X-User-Id", "1").
 		MatchHeader("X-Token", "token").
 		Reply(200).
-		JSON(`{"id":1,"accessHash":"hash","nickname":"atennop","description":"something","interests":["vim"],"avatar":{"id":2,"accessHash":"hash2"}}`)
+		JSON(`{"user":{"id":1,"accessHash":"hash","nickname":"atennop","email":"atennop@example.com","description":"something","interests":["vim"],"avatar":{"id":2,"accessHash":"hash2"},"socialLink":null,"friendship":"none"},"commonFriends":[]}`)
 
 	client := NewClient()
 	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
 	self, err := client.GetSelfDetails(context.Background(), auth)
 
 	require.NoError(t, err)
-	require.Equal(t, &UserDetails{
+	require.Equal(t, UserDetails{
 		ID:          NewUserID(1),
 		AccessHash:  MockUserAccessHash("hash"),
 		Nickname:    MockNickname("atennop"),
+		Email:       &Email{"atennop@example.com"},
 		Description: MockUserDescription("something"),
 		Interests: MockInterests([]Interest{
 			MockInterest("vim"),
@@ -37,6 +38,7 @@ func TestGetSelfDetails_Success(t *testing.T) {
 			ID:         NewFileID(2),
 			AccessHash: MockFileAccessHash("hash2"),
 		},
+		Friendship: Friendship("none"),
 	}, self)
 }
 
@@ -44,7 +46,7 @@ func TestGetSelfDetails_Failed(t *testing.T) {
 	defer gock.Off()
 
 	gock.New("https://api.getfriend.ly").
-		Get("/users/details").
+		Get("/users/details2").
 		Reply(400)
 
 	client := NewClient()
@@ -56,31 +58,45 @@ func TestGetUserDetails_Success(t *testing.T) {
 	defer gock.Off()
 
 	gock.New("https://api.getfriend.ly").
-		Get("/users/details/2/hash2").
+		Get("/users/details2/2/hash2").
 		MatchHeader("Content-Type", "application/json").
 		MatchHeader("X-User-Id", "1").
 		MatchHeader("X-Token", "token").
 		Reply(200).
-		JSON(`{"id":2,"accessHash":"hash2","nickname":"tr3ble","description":"something2","interests":["mac"],"avatar":{"id":3,"accessHash":"hash3"},"socialLink":"https://google.com"}`)
+		JSON(`{"user":{"id":2,"accessHash":"hash2","nickname":"tr3ble","email":null,"description":"something2","interests":["mac"],"avatar":{"id":3,"accessHash":"hash3"},"socialLink":"https://google.com","friendship":"incomingRequest"},"commonFriends":[{"id":4,"accessHash":"hash4","nickname":"mutual","email":null,"description":"common friend","interests":["go"],"avatar":null,"socialLink":null,"friendship":"friends","isFrozen":true}]}`)
 
 	client := NewClient()
 	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
 	user, err := client.GetUserDetails(context.Background(), auth, NewUserID(2), MockUserAccessHash("hash2"))
 
 	require.NoError(t, err)
-	require.Equal(t, &UserDetails{
-		ID:          NewUserID(2),
-		AccessHash:  MockUserAccessHash("hash2"),
-		Nickname:    MockNickname("tr3ble"),
-		Description: MockUserDescription("something2"),
-		Interests: MockInterests([]Interest{
-			MockInterest("mac"),
-		}),
-		Avatar: &FileDescriptor{
-			ID:         NewFileID(3),
-			AccessHash: MockFileAccessHash("hash3"),
+	require.Equal(t, UserDetailsResponse{
+		User: UserDetails{
+			ID:          NewUserID(2),
+			AccessHash:  MockUserAccessHash("hash2"),
+			Nickname:    MockNickname("tr3ble"),
+			Description: MockUserDescription("something2"),
+			Interests: MockInterests([]Interest{
+				MockInterest("mac"),
+			}),
+			Avatar: &FileDescriptor{
+				ID:         NewFileID(3),
+				AccessHash: MockFileAccessHash("hash3"),
+			},
+			SocialLink: MockSocialLink("https://google.com"),
+			Friendship: Friendship("incomingRequest"),
 		},
-		SocialLink: MockSocialLink("https://google.com"),
+		CommonFriends: []UserDetails{{
+			ID:          NewUserID(4),
+			AccessHash:  MockUserAccessHash("hash4"),
+			Nickname:    MockNickname("mutual"),
+			Description: MockUserDescription("common friend"),
+			Interests: MockInterests([]Interest{
+				MockInterest("go"),
+			}),
+			Friendship: Friendship("friends"),
+			Frozen:     true,
+		}},
 	}, user)
 }
 
@@ -88,7 +104,7 @@ func TestGetUserDetails_Failed(t *testing.T) {
 	defer gock.Off()
 
 	gock.New("https://api.getfriend.ly").
-		Get("/users/details/2/hash2").
+		Get("/users/details2/2/hash2").
 		Reply(400)
 
 	client := NewClient()
@@ -96,7 +112,7 @@ func TestGetUserDetails_Failed(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestOptions(t *testing.T) {
+func TestEditAccountOptions(t *testing.T) {
 	cases := []struct {
 		name           string
 		options        []editAccountOption

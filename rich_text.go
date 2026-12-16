@@ -20,6 +20,6 @@ type RichDetails struct {
 }
 
 type RichEntityDetails struct {
-	Type string         `json:"type"`
-	User *UserDetailsV2 `json:"user,omitempty"`
+	Type string       `json:"type"`
+	User *UserDetails `json:"user,omitempty"`
 }

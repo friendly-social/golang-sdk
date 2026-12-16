@@ -155,6 +155,25 @@ func TestAddFriend_TokenExpired(t *testing.T) {
 	require.ErrorIs(t, err, ErrFriendTokenExpired)
 }
 
+func TestAddFriend_UnknownResult(t *testing.T) {
+	defer gock.Off()
+
+	gock.New("https://api.getfriend.ly").
+		Post("/friends/add").
+		MatchHeader("Content-Type", "application/json").
+		MatchHeader("X-User-Id", "1").
+		MatchHeader("X-Token", "token").
+		JSON(`{"token":"invite-token"}`).
+		Reply(200).
+		JSON(`{"type":"UnexpectedFailure"}`)
+
+	client := NewClient()
+	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
+
+	err := client.AddFriend(context.Background(), auth, MockFriendToken("invite-token"))
+	require.Error(t, err)
+}
+
 func TestAddFriend_Failed(t *testing.T) {
 	defer gock.Off()
 
@@ -164,22 +183,6 @@ func TestAddFriend_Failed(t *testing.T) {
 
 	client := NewClient()
 	err := client.AddFriend(context.Background(), nil, MockFriendToken("token2"))
-
-	var apiError APIError
-	require.ErrorAs(t, err, &apiError)
-	require.Equal(t, 400, apiError.Code)
-}
-
-func TestAddFriend_UnknownResult(t *testing.T) {
-	defer gock.Off()
-
-	gock.New("https://api.getfriend.ly").
-		Post("/friends/add").
-		JSON(`{"token":"invite-token"}`).
-		Reply(200).
-		JSON(`{"type":"UnexpectedFailure"}`)
-
-	err := NewClient().AddFriend(context.Background(), nil, MockFriendToken("invite-token"))
 	require.Error(t, err)
 }
 

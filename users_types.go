@@ -164,8 +164,8 @@ type SocialLink struct {
 }
 
 // Value returns SocialLink as a plain string.
-func (s SocialLink) Value() string {
-	return s.value
+func (f SocialLink) Value() string {
+	return f.value
 }
 
 // NewSocialLink creates new SocialLink or returns an error if length is more than 2048.
@@ -185,12 +185,12 @@ func NewSocialLink(s string) (*SocialLink, error) {
 	return &SocialLink{value: s}, nil
 }
 
-func (l SocialLink) MarshalJSON() ([]byte, error) {
-	return json.Marshal(l.value)
+func (f SocialLink) MarshalJSON() ([]byte, error) {
+	return json.Marshal(f.value)
 }
 
-func (l *SocialLink) UnmarshalJSON(bytes []byte) error {
-	return json.Unmarshal(bytes, &l.value)
+func (f *SocialLink) UnmarshalJSON(bytes []byte) error {
+	return json.Unmarshal(bytes, &f.value)
 }
 
 // --- FRIENDSHIP ---

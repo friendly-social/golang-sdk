@@ -34,10 +34,10 @@ type CommunityPostDetails struct {
 	AccessHash    CommunityPostAccessHash `json:"accessHash"`
 	Instant       time.Time               `json:"instant"`
 	Private       bool                    `json:"private"`
-	ReplyPreviews []UserDetailsV2         `json:"replyPreviews"`
+	ReplyPreviews []UserDetails           `json:"replyPreviews"`
 	NewUnreadID   *CommunityPostID        `json:"newUnreadId"`
 	Rich          *RichDetails            `json:"rich"`
-	Owner         *UserDetailsV2          `json:"owner"`
+	Owner         *UserDetails            `json:"owner"`
 	Edited        *bool                   `json:"edited"`
 }
 
@@ -51,10 +51,10 @@ type CommunityPostDetailsPlain struct {
 	AccessHash    CommunityPostAccessHash `json:"accessHash"`
 	Instant       time.Time               `json:"instant"`
 	Private       bool                    `json:"private"`
-	ReplyPreviews []UserDetailsV2         `json:"replyPreviews"`
+	ReplyPreviews []UserDetails           `json:"replyPreviews"`
 	NewUnreadID   *CommunityPostID        `json:"newUnreadId"`
 	Rich          RichDetails             `json:"rich"`
-	Owner         UserDetailsV2           `json:"owner"`
+	Owner         UserDetails             `json:"owner"`
 	Edited        bool                    `json:"edited"`
 }
 

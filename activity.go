@@ -22,7 +22,7 @@ type ActivityDetails struct {
 	IsRead            bool                  `json:"isRead"`
 	Post              *CommunityPostDetails `json:"post,omitempty"`
 	CommonDenominator *CommunityPostDetails `json:"commonDenominator,omitempty"`
-	From              *UserDetailsV2        `json:"from,omitempty"`
+	From              *UserDetails        `json:"from,omitempty"`
 	IsMutual          *bool                 `json:"isMutual,omitempty"`
 }
 
