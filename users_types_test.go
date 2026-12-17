@@ -112,10 +112,6 @@ func TestUsersTypes(t *testing.T) {
 		require.Error(t, err)
 		require.ErrorIs(t, err, ErrTooMuchInterests)
 
-		_, err = NewInterests()
-		require.Error(t, err)
-		require.ErrorIs(t, err, ErrEmptyInterests)
-
 		data, err := json.Marshal(interests)
 		require.NoError(t, err)
 		require.Equal(t, `["vim","debian"]`, string(data))

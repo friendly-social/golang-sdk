@@ -137,3 +137,7 @@ func TestConfirmLogin_Failed(t *testing.T) {
 	_, err := client.ConfirmLogin(context.Background(), MockEmail("example@example.com"), MockEmailCode(11111111))
 	require.Error(t, err)
 }
+
+// TODO: make tests for ListActivities after reviewing Community
+// TODO: make methods accept values of Authorization instead of pointers
+// TODO: review tests and add gock.IsDone everywhere

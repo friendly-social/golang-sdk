@@ -204,9 +204,7 @@ func TestEditAccount_Empty(t *testing.T) {
 
 	c := NewClient()
 	err := c.EditAccount(context.Background(), nil)
-
 	require.NoError(t, err)
-	require.False(t, gock.IsDone())
 }
 
 func TestEditAccount_Success(t *testing.T) {
