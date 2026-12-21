@@ -9,9 +9,6 @@ import (
 )
 
 const (
-	CommunityPostTypePlain   = "plain"
-	CommunityPostTypeDeleted = "deleted"
-
 	CommunityReplyTypeSingle = "single"
 	CommunityReplyTypeThread = "thread"
 )
@@ -28,34 +25,9 @@ type CommunityPostReply struct {
 	Thread []CommunityPostDetails `json:"thread,omitempty"`
 }
 
-type CommunityPostDetails struct {
-	Type          string                  `json:"type"`
-	ID            CommunityPostID         `json:"id"`
-	AccessHash    CommunityPostAccessHash `json:"accessHash"`
-	Instant       time.Time               `json:"instant"`
-	Private       bool                    `json:"private"`
-	ReplyPreviews []UserDetails           `json:"replyPreviews"`
-	NewUnreadID   *CommunityPostID        `json:"newUnreadId"`
-	Rich          *RichDetails            `json:"rich"`
-	Owner         *UserDetails            `json:"owner"`
-	Edited        *bool                   `json:"edited"`
-}
-
 type CommunityPostDescriptor struct {
 	ID         CommunityPostID         `json:"id"`
 	AccessHash CommunityPostAccessHash `json:"accessHash"`
-}
-
-type CommunityPostDetailsPlain struct {
-	ID            CommunityPostID         `json:"id"`
-	AccessHash    CommunityPostAccessHash `json:"accessHash"`
-	Instant       time.Time               `json:"instant"`
-	Private       bool                    `json:"private"`
-	ReplyPreviews []UserDetails           `json:"replyPreviews"`
-	NewUnreadID   *CommunityPostID        `json:"newUnreadId"`
-	Rich          RichDetails             `json:"rich"`
-	Owner         UserDetails             `json:"owner"`
-	Edited        bool                    `json:"edited"`
 }
 
 type CommunityPostRequest struct {
@@ -69,6 +41,21 @@ type CommunityPostReplyTo struct {
 	ContinueThread bool                    `json:"continueThread"`
 }
 
+type communityPostDetails struct {
+	Type          string                  `json:"type"`
+	ID            CommunityPostID         `json:"id"`
+	AccessHash    CommunityPostAccessHash `json:"accessHash"`
+	Instant       time.Time               `json:"instant"`
+	Private       bool                    `json:"private"`
+	ReplyPreviews []UserDetails           `json:"replyPreviews"`
+	NewUnreadID   *CommunityPostID        `json:"newUnreadId"`
+
+	SharedBy []UserDetails `json:"sharedBy"`
+	Rich     RichDetails   `json:"rich"`
+	Owner    UserDetails   `json:"owner"`
+	Edited   bool          `json:"edited"`
+}
+
 type editCommunityPostRequest struct {
 	Rich editCommunityPostRich `json:"rich"`
 }
@@ -77,7 +64,7 @@ type editCommunityPostRich struct {
 	Value RichPayload `json:"value"`
 }
 
-func (c *Client) ListCommunityPosts(ctx context.Context, auth *Authorization, cursorID *CursorID) (*Cursor[CommunityPostDetailsPlain], error) {
+func (c *Client) ListCommunityPosts(ctx context.Context, auth *Authorization, cursorID *CursorID) (Cursor[CommunityPostDetailsPlain], error) {
 	path := "/community/list"
 	if cursorID != nil {
 		path += "/" + url.PathEscape(cursorID.Value())
@@ -87,10 +74,10 @@ func (c *Client) ListCommunityPosts(ctx context.Context, auth *Authorization, cu
 
 	err := c.do(ctx, auth, http.MethodGet, path, nil, &resp)
 	if err != nil {
-		return nil, fmt.Errorf("failed to list community posts: %w", err)
+		return Cursor[CommunityPostDetailsPlain]{}, fmt.Errorf("failed to list community posts: %w", err)
 	}
 
-	return &resp, nil
+	return resp, nil
 }
 
 func (c *Client) CreateCommunityPost(ctx context.Context, auth *Authorization, request CommunityPostRequest) (*CommunityPostDetailsPlain, error) {

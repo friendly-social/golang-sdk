@@ -17,14 +17,14 @@ type UserID struct {
 	value int64
 }
 
-// NewUserID creates new UserID from int64.
-func NewUserID(i int64) UserID {
-	return UserID{value: i}
-}
-
 // Value returns UserID as a plain int64.
 func (i UserID) Value() int64 {
 	return i.value
+}
+
+// NewUserID creates new UserID from int64.
+func NewUserID(i int64) UserID {
+	return UserID{value: i}
 }
 
 func (i UserID) MarshalJSON() ([]byte, error) {

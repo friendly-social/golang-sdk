@@ -5,8 +5,7 @@ import (
 	"testing"
 
 	"github.com/h2non/gock"
-	"github.com/stretchr/testify/require"
-)
+	"github.com/stretchr/testify/require")
 
 func TestAcknowledgeActivityUnreads_Success(t *testing.T) {
 	defer gock.Off()
@@ -111,7 +110,7 @@ func TestGetActivityUnreads_None(t *testing.T) {
 	unreads, err := client.GetActivityUnreads(context.Background(), auth)
 
 	require.NoError(t, err)
-	require.Equal(t, ActivityUnreadsResponseNone{}, unreads)
+	require.Equal(t, ActivityUnreadsNone{}, unreads)
 }
 
 func TestGetActivityUnreads_Some(t *testing.T) {
@@ -130,7 +129,7 @@ func TestGetActivityUnreads_Some(t *testing.T) {
 	unreads, err := client.GetActivityUnreads(context.Background(), auth)
 
 	require.NoError(t, err)
-	require.Equal(t, ActivityUnreadsResponseSome{ActivityID: NewActivityID(42)}, unreads)
+	require.Equal(t, ActivityUnreadsSome{ActivityID: NewActivityID(42)}, unreads)
 }
 
 func TestGetActivityUnreads_Unexpected(t *testing.T) {
@@ -146,9 +145,10 @@ func TestGetActivityUnreads_Unexpected(t *testing.T) {
 
 	client := NewClient()
 	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
+	unreads, err := client.GetActivityUnreads(context.Background(), auth)
 
-	_, err := client.GetActivityUnreads(context.Background(), auth)
-	require.Error(t, err)
+	require.NoError(t, err)
+	require.Equal(t, ActivityUnreadsUnknown{}, unreads)
 }
 
 func TestGetActivityUnreads_Failed(t *testing.T) {

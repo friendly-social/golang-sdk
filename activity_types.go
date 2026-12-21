@@ -54,40 +54,114 @@ type ActivityDetailsMention struct {
 	Post CommunityPostDetails
 }
 
-// --- ACTIVITY UNREADS RESPONSE ---
-
-// ActivityUnreadsResponse is a sealed structure that represents details about unread activities on user's account.
-type ActivityUnreadsResponse interface {
-	activityUnreadsResponse()
+// ActivityDetailsUnknown represents unknown (possibly currently unsupported) activity.
+type ActivityDetailsUnknown struct {
+	activityDetailsCommon
 }
 
-// ActivityUnreadsResponseSome means that some unread activities exist and contains ID of oldest of them.
-type ActivityUnreadsResponseSome struct {
+type activityDetails struct {
+	Type              string               `json:"type"`
+	ID                ActivityID           `json:"id"`
+	Instant           time.Time            `json:"instant"`
+	IsRead            bool                 `json:"isRead"`
+	Post              CommunityPostDetails `json:"post"`
+	CommonDenominator CommunityPostDetails `json:"commonDenominator"`
+	From              UserDetails          `json:"from"`
+	IsMutual          bool                 `json:"isMutual"`
+}
+
+func (d activityDetails) typed() ActivityDetails {
+	common := activityDetailsCommon{
+		ID:      d.ID,
+		Instant: d.Instant,
+		IsRead:  d.IsRead,
+	}
+
+	switch d.Type {
+	case "new_reply":
+		return ActivityDetailsNewReply{
+			activityDetailsCommon: common,
+			Post:                  d.Post,
+		}
+	case "indirect_replies":
+		return ActivityDetailsIndirectReplies{
+			activityDetailsCommon: common,
+			Post:                  d.Post,
+			CommonDenominator:     d.CommonDenominator,
+		}
+	case "new_request":
+		return ActivityDetailsNewRequest{
+			activityDetailsCommon: common,
+			From:                  d.From,
+			IsMutual:              d.IsMutual,
+		}
+	case "mention":
+		return ActivityDetailsMention{
+			activityDetailsCommon: common,
+			Post:                  d.Post,
+		}
+	default:
+		return ActivityDetailsUnknown{}
+	}
+}
+
+// --- ACTIVITY UNREADS RESPONSE ---
+
+// ActivityUnreads is a sealed structure that represents details about unread activities on user's account.
+type ActivityUnreads interface {
+	activityUnreads()
+}
+
+// ActivityUnreadsSome means that some unread activities exist and contains ID of oldest of them.
+type ActivityUnreadsSome struct {
 	ActivityID ActivityID
 }
 
-func (ActivityUnreadsResponseSome) activityUnreadsResponse() {}
+func (ActivityUnreadsSome) activityUnreads() {}
 
-// ActivityUnreadsResponseNone means that no unread activities exist.
-type ActivityUnreadsResponseNone struct{}
+// ActivityUnreadsNone means that no unread activities exist.
+type ActivityUnreadsNone struct{}
 
-func (ActivityUnreadsResponseNone) activityUnreadsResponse() {}
+func (ActivityUnreadsNone) activityUnreads() {}
+
+// ActivityUnreadsUnknown represents unknown (possibly currently unsupported) activity unreads status.
+type ActivityUnreadsUnknown struct{}
+
+func (ActivityUnreadsUnknown) activityUnreads() {}
+
+type activityUnreads struct {
+	Type       string     `json:"type"`
+	ActivityID ActivityID `json:"activityId"`
+}
+
+func (u activityUnreads) typed() ActivityUnreads {
+	switch u.Type {
+	case "some":
+		return ActivityUnreadsSome{
+			ActivityID: u.ActivityID,
+		}
+	case "none":
+		return ActivityUnreadsNone{}
+	default:
+		return ActivityUnreadsUnknown{}
+	}
+}
 
 // --- ACTIVITY ID ---
 
-// ActivityId identifies an activity event.
+// ActivityId represents the unique identifier of activity event.
 type ActivityID struct {
 	value int64
 }
 
-// NewActivityID creates an activity event identifier.
-func NewActivityID(value int64) ActivityID {
-	return ActivityID{value: value}
-}
-
-// Value returns ActivityID as a plain value.
+// Value returns ActivityID as a plain int64.
 func (id ActivityID) Value() int64 {
 	return id.value
+}
+
+// NewActivityID creates new ActivityID from int64.
+func NewActivityID(value int64) ActivityID {
+	return ActivityID{value: value}
 }
 
 func (id ActivityID) MarshalJSON() ([]byte, error) {

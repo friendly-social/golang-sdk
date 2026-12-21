@@ -6,10 +6,10 @@ import (
 	"net/http"
 )
 
-// UserDetailsResponse represents information about another user and his common friends with the Authorization.
+// UserDetailsResponse represents information about another user and his common friends from the perspective of Authorization.
 type UserDetailsResponse struct {
 	User          UserDetails   `json:"user"`
-	CommonFriends []UserDetails `json:"commonFriends,omitempty"`
+	CommonFriends []UserDetails `json:"commonFriends"`
 }
 
 // UserDetails represents complete information about some user.

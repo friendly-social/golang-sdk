@@ -141,3 +141,5 @@ func TestConfirmLogin_Failed(t *testing.T) {
 // TODO: make tests for ListActivities after reviewing Community
 // TODO: make methods accept values of Authorization instead of pointers
 // TODO: review tests and add gock.IsDone everywhere
+// TODO: update sdk to the latest go version
+// TODO: prevent leaky abstractions of json
