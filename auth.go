@@ -70,7 +70,7 @@ func (c *Client) SendLoginRequest(ctx context.Context, email Email, locale Email
 		return fmt.Errorf("failed to send login request: %w", err)
 	}
 
-	httpReq.Header.Set("X-Locale", locale.value)
+	httpReq.Header.Set("X-Locale", locale.Value())
 
 	err = c.execute(httpReq, nil)
 	if err != nil {

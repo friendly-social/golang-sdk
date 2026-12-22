@@ -4,56 +4,18 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/url"
-	"time"
 )
 
-const (
-	CommunityReplyTypeSingle = "single"
-	CommunityReplyTypeThread = "thread"
-)
-
-type CommunityPostDetailsResponse struct {
-	Post     CommunityPostDetails       `json:"post"`
-	Replies  Cursor[CommunityPostReply] `json:"replies"`
-	Upstream []CommunityPostDetails     `json:"upstream"`
+// CommunityPostReplyTo represents a post to which you want to reply.
+type CommunityPostReplyTo struct {
+	ContinueThread bool                    `json:"continueThread"`
+	Post           CommunityPostDescriptor `json:"post"`
 }
 
-type CommunityPostReply struct {
-	Type   string                 `json:"type"`
-	Post   *CommunityPostDetails  `json:"post,omitempty"`
-	Thread []CommunityPostDetails `json:"thread,omitempty"`
-}
-
+// CommunityPostDescriptor is a helper structure for composing post's ID and AccessHash.
 type CommunityPostDescriptor struct {
 	ID         CommunityPostID         `json:"id"`
 	AccessHash CommunityPostAccessHash `json:"accessHash"`
-}
-
-type CommunityPostRequest struct {
-	Rich    RichPayload           `json:"rich"`
-	Private *bool                 `json:"private,omitempty"`
-	ReplyTo *CommunityPostReplyTo `json:"replyTo,omitempty"`
-}
-
-type CommunityPostReplyTo struct {
-	Post           CommunityPostDescriptor `json:"post"`
-	ContinueThread bool                    `json:"continueThread"`
-}
-
-type communityPostDetails struct {
-	Type          string                  `json:"type"`
-	ID            CommunityPostID         `json:"id"`
-	AccessHash    CommunityPostAccessHash `json:"accessHash"`
-	Instant       time.Time               `json:"instant"`
-	Private       bool                    `json:"private"`
-	ReplyPreviews []UserDetails           `json:"replyPreviews"`
-	NewUnreadID   *CommunityPostID        `json:"newUnreadId"`
-
-	SharedBy []UserDetails `json:"sharedBy"`
-	Rich     RichDetails   `json:"rich"`
-	Owner    UserDetails   `json:"owner"`
-	Edited   bool          `json:"edited"`
 }
 
 type editCommunityPostRequest struct {
@@ -64,38 +26,49 @@ type editCommunityPostRich struct {
 	Value RichPayload `json:"value"`
 }
 
+// ListCommunityPosts returns paginated posts from the community page.
 func (c *Client) ListCommunityPosts(ctx context.Context, auth *Authorization, cursorID *CursorID) (Cursor[CommunityPostDetailsPlain], error) {
-	path := "/community/list"
-	if cursorID != nil {
-		path += "/" + url.PathEscape(cursorID.Value())
-	}
-
-	var resp Cursor[CommunityPostDetailsPlain]
-
-	err := c.do(ctx, auth, http.MethodGet, path, nil, &resp)
+	var resp Cursor[communityPostDetails]
+	err := c.do(ctx, auth, http.MethodGet, cursorPath("/community/list", cursorID), nil, &resp)
 	if err != nil {
 		return Cursor[CommunityPostDetailsPlain]{}, fmt.Errorf("failed to list community posts: %w", err)
 	}
 
-	return resp, nil
-}
-
-func (c *Client) CreateCommunityPost(ctx context.Context, auth *Authorization, request CommunityPostRequest) (*CommunityPostDetailsPlain, error) {
-	if request.Rich.Entities == nil {
-		request.Rich.Entities = map[RichEntityID]RichEntityPayload{}
+	result := Cursor[CommunityPostDetailsPlain]{
+		Data:   make([]CommunityPostDetailsPlain, 0, len(resp.Data)),
+		NextID: resp.NextID,
 	}
 
-	var resp CommunityPostDetailsPlain
+	for _, post := range resp.Data {
+		if plain, ok := post.typed().(CommunityPostDetailsPlain); ok {
+			result.Data = append(result.Data, plain)
+		}
+	}
 
-	err := c.do(ctx, auth, http.MethodPost, "/community", request, &resp)
+	return result, nil
+}
+
+// CreateCommunityPost creates some post (or reply) using provided CommunityPostPayload.
+func (c *Client) CreateCommunityPost(ctx context.Context, auth *Authorization, payload CommunityPostPayload) (CommunityPostDetailsPlain, error) {
+	if payload.Rich.Entities == nil {
+		payload.Rich.Entities = map[RichEntityID]RichEntityPayload{}
+	}
+
+	var resp communityPostDetails
+	err := c.do(ctx, auth, http.MethodPost, "/community", payload, &resp)
 	if err != nil {
-		return nil, fmt.Errorf("failed to crete community post: %w", err)
+		return CommunityPostDetailsPlain{}, fmt.Errorf("failed to create community post: %w", err)
 	}
 
-	return &resp, nil
+	if plain, ok := resp.typed().(CommunityPostDetailsPlain); ok {
+		return plain, nil
+	}
+
+	return CommunityPostDetailsPlain{}, fmt.Errorf("returned post with id %d is not plain", resp.typed().GetID().Value())
 }
 
-func (c *Client) EditComunityPost(ctx context.Context, auth *Authorization, id CommunityPostID, rich RichPayload) (*CommunityPostDetailsPlain, error) {
+// EditCommunityPost edits the post's with provided CommunityPostID rich text with provided RichPayload.
+func (c *Client) EditCommunityPost(ctx context.Context, auth *Authorization, id CommunityPostID, rich RichPayload) (CommunityPostDetailsPlain, error) {
 	if rich.Entities == nil {
 		rich.Entities = map[RichEntityID]RichEntityPayload{}
 	}
@@ -106,21 +79,22 @@ func (c *Client) EditComunityPost(ctx context.Context, auth *Authorization, id C
 		},
 	}
 
-	path := fmt.Sprintf("/community/%d/edit", id.Value())
-
-	var resp CommunityPostDetailsPlain
-	err := c.do(ctx, auth, http.MethodPost, path, request, &resp)
+	var resp communityPostDetails
+	err := c.do(ctx, auth, http.MethodPost, path("/community/%d/edit", id.Value()), request, &resp)
 	if err != nil {
-		return nil, fmt.Errorf("failed to edit community post: %w", err)
+		return CommunityPostDetailsPlain{}, fmt.Errorf("failed to edit community post: %w", err)
 	}
 
-	return &resp, nil
+	if plain, ok := resp.typed().(CommunityPostDetailsPlain); ok {
+		return plain, nil
+	}
+
+	return CommunityPostDetailsPlain{}, fmt.Errorf("returned post with id %d is not plain", resp.typed().GetID().Value())
 }
 
+// DeleteCommunityPost deletes the post.
 func (c *Client) DeleteCommunityPost(ctx context.Context, auth *Authorization, id CommunityPostID) error {
-	path := fmt.Sprintf("/community/%d/delete", id.Value())
-
-	err := c.do(ctx, auth, http.MethodPost, path, nil, nil)
+	err := c.do(ctx, auth, http.MethodPost, path("/community/%d/delete", id.Value()), nil, nil)
 	if err != nil {
 		return fmt.Errorf("failed to delete community post: %w", err)
 	}
@@ -128,8 +102,9 @@ func (c *Client) DeleteCommunityPost(ctx context.Context, auth *Authorization, i
 	return nil
 }
 
+// MarkCommunityPostRead marks the post as read.
 func (c *Client) MarkCommunityPostRead(ctx context.Context, auth *Authorization, post CommunityPostDescriptor) error {
-	path := fmt.Sprintf("/community/%d/%s/read", post.ID.Value(), url.PathEscape(post.AccessHash.Value()))
+	path := path("/community/%d/%s/read", post.ID.Value(), post.AccessHash.Value())
 
 	err := c.do(ctx, auth, http.MethodPost, path, nil, nil)
 	if err != nil {
@@ -139,32 +114,37 @@ func (c *Client) MarkCommunityPostRead(ctx context.Context, auth *Authorization,
 	return nil
 }
 
-func (c *Client) GetCommunityPostDetails(ctx context.Context, auth *Authorization, post CommunityPostDescriptor) (*CommunityPostDetailsResponse, error) {
-	path := fmt.Sprintf("/community/2/%d/%s", post.ID.Value(), url.PathEscape(post.AccessHash.Value()))
-
-	var resp CommunityPostDetailsResponse
+// GetCommunityPostDetails returns the complete information about the post.
+func (c *Client) GetCommunityPostDetails(ctx context.Context, auth *Authorization, post CommunityPostDescriptor) (CommunityPostDetailsResponse, error) {
+	path := path("/community/2/%d/%s", post.ID.Value(), post.AccessHash.Value())
+	var resp communityPostDetailsResponse
 
 	err := c.do(ctx, auth, http.MethodGet, path, nil, &resp)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get community post details: %w", err)
+		return CommunityPostDetailsResponse{}, fmt.Errorf("failed to get community post details: %w", err)
 	}
 
-	return &resp, nil
+	return resp.typed(), nil
 }
 
-func (c *Client) ListCommunityReplies(ctx context.Context, auth *Authorization, post CommunityPostDescriptor, cursorID *CursorID) (*Cursor[CommunityPostReply], error) {
-	path := fmt.Sprintf("/community/%d/%s/replies2/", post.ID.Value(), url.PathEscape(post.AccessHash.Value()))
-
-	if cursorID != nil {
-		path += url.PathEscape(cursorID.Value())
-	}
-
-	var resp Cursor[CommunityPostReply]
+// ListCommunityReplies returns replies for some post.
+func (c *Client) ListCommunityReplies(ctx context.Context, auth *Authorization, post CommunityPostDescriptor, cursorID *CursorID) (Cursor[CommunityPostReply], error) {
+	path := cursorPath(path("/community/%d/%s/replies2/", post.ID.Value(), post.AccessHash.Value()), cursorID)
+	var resp Cursor[communityPostReply]
 
 	err := c.do(ctx, auth, http.MethodGet, path, nil, &resp)
 	if err != nil {
-		return nil, fmt.Errorf("failed to list community replies: %w", err)
+		return Cursor[CommunityPostReply]{}, fmt.Errorf("failed to list community replies: %w", err)
 	}
 
-	return &resp, nil
+	result := Cursor[CommunityPostReply]{
+		Data:   make([]CommunityPostReply, 0, len(resp.Data)),
+		NextID: resp.NextID,
+	}
+
+	for _, reply := range resp.Data {
+		result.Data = append(result.Data, reply.typed())
+	}
+
+	return result, nil
 }

@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/h2non/gock"
-	"github.com/stretchr/testify/require")
+	"github.com/stretchr/testify/require"
+)
 
 func TestAcknowledgeActivityUnreads_Success(t *testing.T) {
 	defer gock.Off()
@@ -160,5 +161,45 @@ func TestGetActivityUnreads_Failed(t *testing.T) {
 
 	client := NewClient()
 	_, err := client.GetActivityUnreads(context.Background(), nil)
+	require.Error(t, err)
+}
+
+func TestListActivity_Success(t *testing.T) {
+	defer gock.Off()
+
+	gock.New("https://api.getfriend.ly").
+		Get("/activity/list/1").
+		MatchHeader("Content-Type", "application/json").
+		MatchHeader("X-User-Id", "1").
+		MatchHeader("X-Token", "token").
+		Reply(200).
+		JSON(`{"nextId":"2","data":[{"type":"unknown","id":3}]}`)
+
+	client := NewClient()
+	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
+	cursor, err := client.ListActivity(context.Background(), auth, &CursorID{value: "1"})
+
+	require.NoError(t, err)
+	require.Equal(t, Cursor[ActivityDetails]{
+		NextID: &CursorID{"2"},
+		Data: []ActivityDetails{
+			ActivityDetailsUnknown{
+				activityDetailsCommon: activityDetailsCommon{
+					ID: NewActivityID(3),
+				},
+			},
+		},
+	}, cursor)
+}
+
+func TestListActivity_Failed(t *testing.T) {
+	defer gock.Off()
+
+	gock.New("https://api.getfriend.ly").
+		Get("/activity/list").
+		Reply(400)
+
+	client := NewClient()
+	_, err := client.ListActivity(context.Background(), nil, nil)
 	require.Error(t, err)
 }

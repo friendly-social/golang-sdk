@@ -64,8 +64,8 @@ type activityDetails struct {
 	ID                ActivityID           `json:"id"`
 	Instant           time.Time            `json:"instant"`
 	IsRead            bool                 `json:"isRead"`
-	Post              CommunityPostDetails `json:"post"`
-	CommonDenominator CommunityPostDetails `json:"commonDenominator"`
+	Post              communityPostDetails `json:"post"`
+	CommonDenominator communityPostDetails `json:"commonDenominator"`
 	From              UserDetails          `json:"from"`
 	IsMutual          bool                 `json:"isMutual"`
 }
@@ -81,13 +81,13 @@ func (d activityDetails) typed() ActivityDetails {
 	case "new_reply":
 		return ActivityDetailsNewReply{
 			activityDetailsCommon: common,
-			Post:                  d.Post,
+			Post:                  d.Post.typed(),
 		}
 	case "indirect_replies":
 		return ActivityDetailsIndirectReplies{
 			activityDetailsCommon: common,
-			Post:                  d.Post,
-			CommonDenominator:     d.CommonDenominator,
+			Post:                  d.Post.typed(),
+			CommonDenominator:     d.CommonDenominator.typed(),
 		}
 	case "new_request":
 		return ActivityDetailsNewRequest{
@@ -98,10 +98,10 @@ func (d activityDetails) typed() ActivityDetails {
 	case "mention":
 		return ActivityDetailsMention{
 			activityDetailsCommon: common,
-			Post:                  d.Post,
+			Post:                  d.Post.typed(),
 		}
 	default:
-		return ActivityDetailsUnknown{}
+		return ActivityDetailsUnknown{activityDetailsCommon: common}
 	}
 }
 

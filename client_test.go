@@ -165,3 +165,8 @@ func TestDo_FailedToReadError(t *testing.T) {
 }
 
 // END TestDo_FailedToReadError
+
+func TestPath(t *testing.T) {
+	path := path("/test/%s", `\`)
+	require.Equal(t, "/test/%5C", path)
+}

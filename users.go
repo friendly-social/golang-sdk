@@ -54,7 +54,7 @@ func (c *Client) GetSelfDetails(ctx context.Context, auth *Authorization) (UserD
 // GetUserDetails returns UserDetails for provided user's ID and AccessHash from provided Authorization's perspective.
 func (c *Client) GetUserDetails(ctx context.Context, auth *Authorization, userID UserID, accessHash UserAccessHash) (UserDetailsResponse, error) {
 	var resp UserDetailsResponse
-	err := c.do(ctx, auth, http.MethodGet, fmt.Sprintf("/users/details2/%d/%s", userID.value, accessHash.value), nil, &resp)
+	err := c.do(ctx, auth, http.MethodGet, path("/users/details2/%d/%s", userID.Value(), accessHash.Value()), nil, &resp)
 	if err != nil {
 		return UserDetailsResponse{}, fmt.Errorf("failed to get user details: %w", err)
 	}

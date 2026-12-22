@@ -95,8 +95,8 @@ func (c *Client) request(ctx context.Context, auth *Authorization, method, path 
 
 func (c *Client) authorize(req *http.Request, auth *Authorization) {
 	if auth != nil {
-		req.Header.Set("X-User-Id", fmt.Sprintf("%d", auth.ID.Value()))
-		req.Header.Set("X-Token", string(auth.Token.Value()))
+		req.Header.Set("X-User-Id", path("%d", auth.ID.Value()))
+		req.Header.Set("X-Token", path("%s", auth.Token.Value()))
 	}
 }
 
@@ -125,4 +125,14 @@ func (c *Client) execute(req *http.Request, result any) error {
 	}
 
 	return fmt.Errorf("unexpected response: %w", APIError{Code: resp.StatusCode, Body: body})
+}
+
+func path(format string, args ...any) string {
+	for i := range args {
+		if value, ok := args[i].(string); ok {
+			args[i] = url.PathEscape(value)
+		}
+	}
+
+	return fmt.Sprintf(format, args...)
 }

@@ -18,9 +18,7 @@ func (c *Client) AcknowledgeActivityUnreads(ctx context.Context, auth *Authoriza
 
 // MarkActivityRead marks activity with provided ActivityID as read.
 func (c *Client) MarkActivityRead(ctx context.Context, auth *Authorization, id ActivityID) error {
-	path := fmt.Sprintf("/activity/read/%d", id.Value())
-
-	err := c.do(ctx, auth, http.MethodPost, path, nil, nil)
+	err := c.do(ctx, auth, http.MethodPost, path("/activity/read/%d", id.Value()), nil, nil)
 	if err != nil {
 		return fmt.Errorf("failed to mark activity as read: %w", err)
 	}

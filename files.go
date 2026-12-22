@@ -24,9 +24,9 @@ type uploadFileResponse struct {
 
 // GetFileURL returns file access URL for corresponding descriptor.
 func (c *Client) GetFileURL(fd *FileDescriptor) (string, error) {
-	url, err := url.JoinPath(c.url, fmt.Sprintf("/files/download/%d/%s", fd.ID.value, fd.AccessHash.value))
+	url, err := url.JoinPath(c.url, path("/files/download/%d/%s", fd.ID.Value(), fd.AccessHash.Value()))
 	if err != nil {
-		return "", fmt.Errorf("invalid path: %s + %s", c.url, fmt.Sprintf("/files/download/%d/%s", fd.ID.value, fd.AccessHash.value))
+		return "", fmt.Errorf("invalid path: %s + %s", c.url, path("/files/download/%d/%s", fd.ID.Value(), fd.AccessHash.Value()))
 	}
 
 	return url, nil

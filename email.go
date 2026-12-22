@@ -30,7 +30,7 @@ func (c *Client) LinkEmail(ctx context.Context, auth *Authorization, email Email
 		return fmt.Errorf("failed to link e-mail: %w", err)
 	}
 
-	httpReq.Header.Set("X-Locale", locale.value)
+	httpReq.Header.Set("X-Locale", locale.Value())
 
 	err = c.execute(httpReq, nil)
 	if err != nil {

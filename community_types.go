@@ -10,6 +10,43 @@ var (
 	ErrCommunityPostAccessHashLengthMustBe256 = fmt.Errorf("community post access hash must be 256 characters long")
 )
 
+// --- COMMUNITY POST DETAILS RESPONSE ---
+
+// CommunityPostDetailsResponse represents all the information about post.
+type CommunityPostDetailsResponse struct {
+	Post     CommunityPostDetails
+	Replies  Cursor[CommunityPostReply]
+	Upstream []CommunityPostDetails
+}
+
+type communityPostDetailsResponse struct {
+	Post     communityPostDetails       `json:"post"`
+	Replies  Cursor[communityPostReply] `json:"replies"`
+	Upstream []communityPostDetails     `json:"upstream"`
+}
+
+func (r communityPostDetailsResponse) typed() CommunityPostDetailsResponse {
+	upstream := make([]CommunityPostDetails, 0, len(r.Upstream))
+	for _, post := range r.Upstream {
+		upstream = append(upstream, post.typed())
+	}
+
+	replies := Cursor[CommunityPostReply]{
+		Data:   make([]CommunityPostReply, 0, len(r.Replies.Data)),
+		NextID: r.Replies.NextID,
+	}
+
+	for _, reply := range r.Replies.Data {
+		replies.Data = append(replies.Data, reply.typed())
+	}
+
+	return CommunityPostDetailsResponse{
+		Post:     r.Post.typed(),
+		Replies:  replies,
+		Upstream: upstream,
+	}
+}
+
 // --- COMMUNITY POST DETAILS ---
 
 // CommunityPostDetails is a sealed structure that represents details about some post.
@@ -53,6 +90,127 @@ type CommunityPostDetailsPlain struct {
 	Rich     RichDetails
 	Owner    UserDetails
 	Edited   bool
+}
+
+// CommunityPostDetailsUnknown represents unknown (possibly currently unsupported) post.
+type CommunityPostDetailsUnknown struct {
+	communityPostDetailsCommon
+}
+
+type communityPostDetails struct {
+	Type          string                  `json:"type"`
+	ID            CommunityPostID         `json:"id"`
+	AccessHash    CommunityPostAccessHash `json:"accessHash"`
+	Instant       time.Time               `json:"instant"`
+	Private       bool                    `json:"private"`
+	ReplyPreviews []UserDetails           `json:"replyPreviews"`
+	NewUnreadID   *CommunityPostID        `json:"newUnreadId"`
+
+	SharedBy []UserDetails `json:"sharedBy"`
+	Rich     richDetails   `json:"rich"`
+	Owner    UserDetails   `json:"owner"`
+	Edited   bool          `json:"edited"`
+}
+
+func (d communityPostDetails) typed() CommunityPostDetails {
+	common := communityPostDetailsCommon{
+		ID:            d.ID,
+		AccessHash:    d.AccessHash,
+		Instant:       d.Instant,
+		Private:       d.Private,
+		ReplyPreviews: d.ReplyPreviews,
+		NewUnreadID:   d.NewUnreadID,
+	}
+
+	switch d.Type {
+	case "plain":
+		return CommunityPostDetailsPlain{
+			communityPostDetailsCommon: common,
+			SharedBy:                   d.SharedBy,
+			Rich:                       d.Rich.typed(),
+			Owner:                      d.Owner,
+			Edited:                     d.Edited,
+		}
+	case "deleted":
+		return CommunityPostDetailsDeleted{communityPostDetailsCommon: common}
+	default:
+		return CommunityPostDetailsUnknown{communityPostDetailsCommon: common}
+	}
+}
+
+// --- COMMUNITY POST REPLY ---
+
+// CommunityPostReply is a sealed structure that represents reply on some post.
+type CommunityPostReply interface {
+	communityPostReply()
+}
+
+// CommunityPostReplySingle represents reply as a single post.
+type CommunityPostReplySingle struct {
+	Post CommunityPostDetails
+}
+
+func (r CommunityPostReplySingle) communityPostReply() {}
+
+// CommunityPostReplyThread represents reply as a thread of posts.
+type CommunityPostReplyThread struct {
+	Thread []CommunityPostDetails
+}
+
+func (r CommunityPostReplyThread) communityPostReply() {}
+
+// CommunityPostReplyUnknown represents unknown (possibly currently unsupported) post reply.
+type CommunityPostReplyUnknown struct{}
+
+func (r CommunityPostReplyUnknown) communityPostReply() {}
+
+type communityPostReply struct {
+	Type   string                 `json:"type"`
+	Post   communityPostDetails   `json:"post"`
+	Thread []communityPostDetails `json:"thread"`
+}
+
+func (r communityPostReply) typed() CommunityPostReply {
+	switch r.Type {
+	case "single":
+		return CommunityPostReplySingle{
+			Post: r.Post.typed(),
+		}
+	case "thread":
+		thread := make([]CommunityPostDetails, 0, len(r.Thread))
+		for _, post := range r.Thread {
+			thread = append(thread, post.typed())
+		}
+
+		return CommunityPostReplyThread{
+			Thread: thread,
+		}
+	default:
+		return CommunityPostReplyUnknown{}
+	}
+}
+
+// COMMUNITY POST PAYLOAD
+
+// CommunityPostPayload represents the information you need to pass to the server to create a post.
+type CommunityPostPayload struct {
+	Private bool
+	Rich    RichPayload
+	ReplyTo *CommunityPostReplyTo
+}
+
+type communityPostPayload struct {
+	Private bool                  `json:"private"`
+	Rich    richPayload           `json:"rich"`
+	ReplyTo *CommunityPostReplyTo `json:"replyTo"`
+}
+
+func (p CommunityPostPayload) raw() communityPostPayload {
+	return communityPostPayload{
+		Private: p.Private,
+		Rich:    p.Rich.raw(),
+		ReplyTo: p.ReplyTo,
+	}
 }
 
 // --- COMMUNITY POST ID ---
