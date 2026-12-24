@@ -19,12 +19,11 @@ func TestGetFeedQueue_Success(t *testing.T) {
 		Reply(200).
 		JSON(`{"entries":[{"isExtendedNetwork":true,"commonFriends":[],"details":{"id":2},"isRequest":true}]}`)
 
-	client := NewClient()
-	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
-	feed, err := client.GetFeedQueue(context.Background(), auth)
+	auth := Authorization{ID: NewUserID(1), Token: Token{"token"}}
+	feed, err := NewClient().GetFeedQueue(context.Background(), auth)
 
 	require.NoError(t, err)
-	require.Equal(t, &FeedQueue{
+	require.Equal(t, FeedQueue{
 		Entries: []FeedEntry{{
 			IsRequest:         true,
 			IsExtendedNetwork: true,
@@ -32,6 +31,7 @@ func TestGetFeedQueue_Success(t *testing.T) {
 			Details:           UserDetails{ID: NewUserID(2)},
 		}},
 	}, feed)
+	require.True(t, gock.IsDone())
 }
 
 func TestGetFeedQueue_Failed(t *testing.T) {
@@ -41,7 +41,7 @@ func TestGetFeedQueue_Failed(t *testing.T) {
 		Get("/feed/queue").
 		Reply(400)
 
-	client := NewClient()
-	_, err := client.GetFeedQueue(context.Background(), nil)
+	_, err := NewClient().GetFeedQueue(context.Background(), Authorization{})
 	require.Error(t, err)
+	require.True(t, gock.IsDone())
 }

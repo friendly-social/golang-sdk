@@ -11,7 +11,7 @@ type Cursor[T any] struct {
 	NextID *CursorID `json:"nextId"`
 }
 
-// CursorID represents a pointer to some paginated data.
+// CursorID represents a pointer to the paginated data.
 type CursorID struct {
 	value string
 }

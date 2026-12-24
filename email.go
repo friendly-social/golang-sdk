@@ -19,13 +19,13 @@ var (
 	ErrEmailTaken = fmt.Errorf("invalid e-mail: already used by another user")
 )
 
-// LinkEmail sends request for linking unverified e-mail to the Authorization.
-func (c *Client) LinkEmail(ctx context.Context, auth *Authorization, email Email, locale EmailLocale) error {
+// LinkEmail links unverified e-mail to the user's account.
+func (c *Client) LinkEmail(ctx context.Context, auth Authorization, email Email, locale EmailLocale) error {
 	req := linkEmailRequest{
 		Email: email,
 	}
 
-	httpReq, err := c.request(ctx, auth, http.MethodPost, "/email/link", req)
+	httpReq, err := c.request(ctx, &auth, http.MethodPost, "/email/link", req)
 	if err != nil {
 		return fmt.Errorf("failed to link e-mail: %w", err)
 	}
@@ -45,13 +45,13 @@ func (c *Client) LinkEmail(ctx context.Context, auth *Authorization, email Email
 	return nil
 }
 
-// ConfirmEmail sends request for confirming e-mail for Authorization using provided EmailCode.
-func (c *Client) ConfirmEmail(ctx context.Context, auth *Authorization, code EmailCode) error {
+// ConfirmEmail confirms e-mail.
+func (c *Client) ConfirmEmail(ctx context.Context, auth Authorization, code EmailCode) error {
 	req := confirmEmailRequest{
 		Code: code,
 	}
 
-	err := c.do(ctx, auth, http.MethodPost, "/email/confirm", req, nil)
+	err := c.do(ctx, &auth, http.MethodPost, "/email/confirm", req, nil)
 	if err != nil {
 		return err
 	}
@@ -59,9 +59,9 @@ func (c *Client) ConfirmEmail(ctx context.Context, auth *Authorization, code Ema
 	return nil
 }
 
-// UnlinkEmail sends request for unlinking currently linking e-mail of Authorization.
-func (c *Client) UnlinkEmail(ctx context.Context, auth *Authorization) error {
-	err := c.do(ctx, auth, http.MethodPost, "/email/unlink", nil, nil)
+// UnlinkEmail unlinks currently linked e-mail.
+func (c *Client) UnlinkEmail(ctx context.Context, auth Authorization) error {
+	err := c.do(ctx, &auth, http.MethodPost, "/email/unlink", nil, nil)
 	if err != nil {
 		return err
 	}

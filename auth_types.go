@@ -12,7 +12,7 @@ var (
 
 // --- USER ID ---
 
-// UserID represents the unique identifier of user.
+// UserID represents the unique identifier of the user.
 type UserID struct {
 	value int64
 }
@@ -37,7 +37,7 @@ func (i *UserID) UnmarshalJSON(bytes []byte) error {
 
 // --- ACCESS HASH ---
 
-// UserAccessHash represents the unique hash associated with user. Works in trio with UserID and Token.
+// UserAccessHash represents the unique access hash associated with user.
 type UserAccessHash struct {
 	value string
 }
@@ -66,7 +66,7 @@ func (h *UserAccessHash) UnmarshalJSON(bytes []byte) error {
 
 // --- TOKEN ---
 
-// Token represents access token for the user. Works in trio with UserID and UserAccessHash.
+// Token represents the access token of the user.
 type Token struct {
 	value string
 }

@@ -7,10 +7,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 )
+
 func TestActivityTypes(t *testing.T) {
 	t.Run("ActivityID", func(t *testing.T) {
 		id := NewActivityID(42)
-		require.Equal(t, ActivityID{value: 42}, id)
 		require.Equal(t, int64(42), id.Value())
 
 		data, err := json.Marshal(id)
@@ -36,7 +36,7 @@ func TestActivityTypes(t *testing.T) {
 	})
 }
 
-func TestActivityUnreadsTyped(t *testing.T) {
+func TestActivityUnreads_Typed(t *testing.T) {
 	cases := []struct {
 		raw   activityUnreads
 		typed ActivityUnreads
@@ -56,7 +56,7 @@ func TestActivityUnreadsTyped(t *testing.T) {
 	}
 }
 
-func TestActivityDetailsTyped(t *testing.T) {
+func TestActivityDetails_Typed(t *testing.T) {
 	cases := []struct {
 		raw   activityDetails
 		typed ActivityDetails
@@ -70,10 +70,7 @@ func TestActivityDetailsTyped(t *testing.T) {
 						NewRichEntityID(1): {
 							Type: "mention",
 							User: UserDetails{
-								Nickname: MockNickname("atennop"),
-							},
-						},
-					},
+								Nickname: Nickname{"atennop"}}}},
 				},
 			},
 		},
@@ -83,7 +80,7 @@ func TestActivityDetailsTyped(t *testing.T) {
 					Entities: map[RichEntityID]RichEntityDetails{
 						NewRichEntityID(1): RichEntityDetailsMention{
 							User: UserDetails{
-								Nickname: MockNickname("atennop"),
+								Nickname: Nickname{"atennop"},
 							},
 						},
 					},

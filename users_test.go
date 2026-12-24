@@ -20,26 +20,26 @@ func TestGetSelfDetails_Success(t *testing.T) {
 		Reply(200).
 		JSON(`{"user":{"id":1,"accessHash":"hash","nickname":"atennop","email":"atennop@example.com","description":"something","interests":["vim"],"avatar":{"id":2,"accessHash":"hash2"},"socialLink":null,"friendship":"none"},"commonFriends":[]}`)
 
-	client := NewClient()
-	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
-	self, err := client.GetSelfDetails(context.Background(), auth)
+	auth := Authorization{ID: NewUserID(1), Token: Token{"token"}}
+	self, err := NewClient().GetSelfDetails(context.Background(), auth)
 
 	require.NoError(t, err)
 	require.Equal(t, UserDetails{
 		ID:          NewUserID(1),
-		AccessHash:  MockUserAccessHash("hash"),
-		Nickname:    MockNickname("atennop"),
+		AccessHash:  UserAccessHash{"hash"},
+		Nickname:    Nickname{"atennop"},
 		Email:       &Email{"atennop@example.com"},
-		Description: MockUserDescription("something"),
-		Interests: MockInterests([]Interest{
-			MockInterest("vim"),
-		}),
+		Description: UserDescription{"something"},
+		Interests: Interests{[]Interest{
+			{"vim"},
+		}},
 		Avatar: &FileDescriptor{
 			ID:         NewFileID(2),
 			AccessHash: MockFileAccessHash("hash2"),
 		},
-		Friendship: Friendship("none"),
+		Friendship: FriendshipNone,
 	}, self)
+	require.True(t, gock.IsDone())
 }
 
 func TestGetSelfDetails_Failed(t *testing.T) {
@@ -49,9 +49,9 @@ func TestGetSelfDetails_Failed(t *testing.T) {
 		Get("/users/details2").
 		Reply(400)
 
-	client := NewClient()
-	_, err := client.GetSelfDetails(context.Background(), nil)
+	_, err := NewClient().GetSelfDetails(context.Background(), Authorization{})
 	require.Error(t, err)
+	require.True(t, gock.IsDone())
 }
 
 func TestGetUserDetails_Success(t *testing.T) {
@@ -65,39 +65,39 @@ func TestGetUserDetails_Success(t *testing.T) {
 		Reply(200).
 		JSON(`{"user":{"id":2,"accessHash":"hash2","nickname":"tr3ble","email":null,"description":"something2","interests":["mac"],"avatar":{"id":3,"accessHash":"hash3"},"socialLink":"https://google.com","friendship":"incomingRequest"},"commonFriends":[{"id":4,"accessHash":"hash4","nickname":"mutual","email":null,"description":"common friend","interests":["go"],"avatar":null,"socialLink":null,"friendship":"friends","isFrozen":true}]}`)
 
-	client := NewClient()
-	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
-	user, err := client.GetUserDetails(context.Background(), auth, NewUserID(2), MockUserAccessHash("hash2"))
+	auth := Authorization{ID: NewUserID(1), Token: Token{"token"}}
+	user, err := NewClient().GetUserDetails(context.Background(), auth, NewUserID(2), UserAccessHash{"hash2"})
 
 	require.NoError(t, err)
 	require.Equal(t, UserDetailsResponse{
 		User: UserDetails{
 			ID:          NewUserID(2),
-			AccessHash:  MockUserAccessHash("hash2"),
-			Nickname:    MockNickname("tr3ble"),
-			Description: MockUserDescription("something2"),
-			Interests: MockInterests([]Interest{
-				MockInterest("mac"),
-			}),
+			AccessHash:  UserAccessHash{"hash2"},
+			Nickname:    Nickname{"tr3ble"},
+			Description: UserDescription{"something2"},
+			Interests: Interests{[]Interest{
+				{"mac"},
+			}},
 			Avatar: &FileDescriptor{
 				ID:         NewFileID(3),
 				AccessHash: MockFileAccessHash("hash3"),
 			},
-			SocialLink: MockSocialLink("https://google.com"),
-			Friendship: Friendship("incomingRequest"),
+			SocialLink: &SocialLink{"https://google.com"},
+			Friendship: FriendshipIncomingRequest,
 		},
 		CommonFriends: []UserDetails{{
 			ID:          NewUserID(4),
-			AccessHash:  MockUserAccessHash("hash4"),
-			Nickname:    MockNickname("mutual"),
-			Description: MockUserDescription("common friend"),
-			Interests: MockInterests([]Interest{
-				MockInterest("go"),
-			}),
-			Friendship: Friendship("friends"),
+			AccessHash:  UserAccessHash{"hash4"},
+			Nickname:    Nickname{"mutual"},
+			Description: UserDescription{"common friend"},
+			Interests: Interests{[]Interest{
+				{"go"},
+			}},
+			Friendship: FriendshipFriends,
 			Frozen:     true,
 		}},
 	}, user)
+	require.True(t, gock.IsDone())
 }
 
 func TestGetUserDetails_Failed(t *testing.T) {
@@ -107,9 +107,9 @@ func TestGetUserDetails_Failed(t *testing.T) {
 		Get("/users/details2/2/hash2").
 		Reply(400)
 
-	client := NewClient()
-	_, err := client.GetUserDetails(context.Background(), nil, NewUserID(2), MockUserAccessHash("hash2"))
+	_, err := NewClient().GetUserDetails(context.Background(), Authorization{}, NewUserID(2), UserAccessHash{"hash2"})
 	require.Error(t, err)
+	require.True(t, gock.IsDone())
 }
 
 func TestEditAccountOptions(t *testing.T) {
@@ -121,8 +121,8 @@ func TestEditAccountOptions(t *testing.T) {
 		{
 			name: "NicknameOption",
 			options: []editAccountOption{
-				EditNicknameOption(MockNickname("atennop")),
-				EditNicknameOption(MockNickname("")),
+				EditNicknameOption(Nickname{"atennop"}),
+				EditNicknameOption(Nickname{""}),
 			},
 			expectedBodies: []string{
 				`{"nickname":{"value":"atennop"}}`,
@@ -132,8 +132,8 @@ func TestEditAccountOptions(t *testing.T) {
 		{
 			name: "DescriptionOption",
 			options: []editAccountOption{
-				EditDescriptionOption(MockUserDescription("bio")),
-				EditDescriptionOption(MockUserDescription("")),
+				EditDescriptionOption(UserDescription{"bio"}),
+				EditDescriptionOption(UserDescription{""}),
 			},
 			expectedBodies: []string{
 				`{"description":{"value":"bio"}}`,
@@ -143,8 +143,8 @@ func TestEditAccountOptions(t *testing.T) {
 		{
 			name: "InterestsOption",
 			options: []editAccountOption{
-				EditInterestsOption(MockInterests([]Interest{MockInterest("neovim"), MockInterest("coding")})),
-				EditInterestsOption(MockInterests([]Interest{})),
+				EditInterestsOption(Interests{[]Interest{{"neovim"}, {"coding"}}}),
+				EditInterestsOption(Interests{[]Interest{}}),
 			},
 			expectedBodies: []string{
 				`{"interests":{"value":["neovim", "coding"]}}`,
@@ -165,8 +165,8 @@ func TestEditAccountOptions(t *testing.T) {
 		{
 			name: "SocialLinkOption",
 			options: []editAccountOption{
-				EditSocialLinkOption(MockSocialLink("https://example.com")),
-				EditSocialLinkOption(MockSocialLink("")),
+				EditSocialLinkOption(&SocialLink{"https://example.com"}),
+				EditSocialLinkOption(&SocialLink{""}),
 			},
 			expectedBodies: []string{
 				`{"socialLink":{"value":"https://example.com"}}`,
@@ -185,10 +185,11 @@ func TestEditAccountOptions(t *testing.T) {
 						JSON(tc.expectedBodies[i]).
 						Reply(200)
 
-					c := NewClient()
-					auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
-					err := c.EditAccount(context.Background(), auth, tc.options[i])
+					auth := Authorization{ID: NewUserID(1), Token: Token{"token"}}
+					err := NewClient().EditAccount(context.Background(), auth, tc.options[i])
+
 					require.NoError(t, err)
+					require.True(t, gock.IsDone())
 				})
 			}
 		})
@@ -202,9 +203,9 @@ func TestEditAccount_Empty(t *testing.T) {
 		Patch("/users/edit").
 		Reply(200)
 
-	c := NewClient()
-	err := c.EditAccount(context.Background(), nil)
+	err := NewClient().EditAccount(context.Background(), Authorization{})
 	require.NoError(t, err)
+	require.True(t, !gock.IsDone())
 }
 
 func TestEditAccount_Success(t *testing.T) {
@@ -218,10 +219,11 @@ func TestEditAccount_Success(t *testing.T) {
 		JSON(`{"nickname":{"value":"atennop"},"description":{"value":"bio"}}`).
 		Reply(200)
 
-	c := NewClient()
-	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
-	err := c.EditAccount(context.Background(), auth, EditNicknameOption(MockNickname("atennop")), EditDescriptionOption(MockUserDescription("bio")))
+	auth := Authorization{ID: NewUserID(1), Token: Token{"token"}}
+	err := NewClient().EditAccount(context.Background(), auth, EditNicknameOption(Nickname{"atennop"}), EditDescriptionOption(UserDescription{"bio"}))
+
 	require.NoError(t, err)
+	require.True(t, gock.IsDone())
 }
 
 func TestEditAccount_Failed(t *testing.T) {
@@ -231,8 +233,6 @@ func TestEditAccount_Failed(t *testing.T) {
 		Patch("/users/edit").
 		Reply(400)
 
-	c := NewClient()
-	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
-	err := c.EditAccount(context.Background(), auth, EditNicknameOption(MockNickname("atennop")), EditDescriptionOption(MockUserDescription("bio")))
+	err := NewClient().EditAccount(context.Background(), Authorization{}, EditNicknameOption(Nickname{"atennop"}), EditDescriptionOption(UserDescription{"bio"}))
 	require.Error(t, err)
 }

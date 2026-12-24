@@ -6,13 +6,13 @@ import (
 	"net/http"
 )
 
-// UserDetailsResponse represents information about another user and his common friends from the perspective of Authorization.
+// UserDetailsResponse represents information about another user and his common friends.
 type UserDetailsResponse struct {
 	User          UserDetails   `json:"user"`
 	CommonFriends []UserDetails `json:"commonFriends"`
 }
 
-// UserDetails represents complete information about some user.
+// UserDetails represents complete information about the user.
 type UserDetails struct {
 	ID          UserID          `json:"id"`
 	AccessHash  UserAccessHash  `json:"accessHash"`
@@ -40,10 +40,10 @@ type editAccountRequest struct {
 	SocialLink  *editAccountValue[*SocialLink]     `json:"socialLink,omitempty"`
 }
 
-// GetSelfDetails returns UserDetails for provided Authorization.
-func (c *Client) GetSelfDetails(ctx context.Context, auth *Authorization) (UserDetails, error) {
+// GetSelfDetails returns information about the user themself.
+func (c *Client) GetSelfDetails(ctx context.Context, auth Authorization) (UserDetails, error) {
 	var resp UserDetailsResponse
-	err := c.do(ctx, auth, http.MethodGet, "/users/details2", nil, &resp)
+	err := c.do(ctx, &auth, http.MethodGet, "/users/details2", nil, &resp)
 	if err != nil {
 		return UserDetails{}, fmt.Errorf("failed to get self details: %w", err)
 	}
@@ -51,10 +51,10 @@ func (c *Client) GetSelfDetails(ctx context.Context, auth *Authorization) (UserD
 	return resp.User, nil
 }
 
-// GetUserDetails returns UserDetails for provided user's ID and AccessHash from provided Authorization's perspective.
-func (c *Client) GetUserDetails(ctx context.Context, auth *Authorization, userID UserID, accessHash UserAccessHash) (UserDetailsResponse, error) {
+// GetUserDetails returns information about another user.
+func (c *Client) GetUserDetails(ctx context.Context, auth Authorization, userID UserID, accessHash UserAccessHash) (UserDetailsResponse, error) {
 	var resp UserDetailsResponse
-	err := c.do(ctx, auth, http.MethodGet, path("/users/details2/%d/%s", userID.Value(), accessHash.Value()), nil, &resp)
+	err := c.do(ctx, &auth, http.MethodGet, path("/users/details2/%d/%s", userID.Value(), accessHash.Value()), nil, &resp)
 	if err != nil {
 		return UserDetailsResponse{}, fmt.Errorf("failed to get user details: %w", err)
 	}
@@ -62,43 +62,43 @@ func (c *Client) GetUserDetails(ctx context.Context, auth *Authorization, userID
 	return resp, nil
 }
 
-// EditNicknameOption applies new Nickname for editing account request.
+// EditNicknameOption applies new nickname for editing account request.
 func EditNicknameOption(nickname Nickname) editAccountOption {
 	return func(r *editAccountRequest) {
 		r.Nickname = &editAccountValue[Nickname]{nickname}
 	}
 }
 
-// EditDescriptionOption applies new UserDescription for editing account request.
+// EditDescriptionOption applies new user description for editing account request.
 func EditDescriptionOption(description UserDescription) editAccountOption {
 	return func(r *editAccountRequest) {
 		r.Description = &editAccountValue[UserDescription]{description}
 	}
 }
 
-// EditInterestsOption applies new Interests for editing account request.
+// EditInterestsOption applies new interests list for editing account request.
 func EditInterestsOption(interests Interests) editAccountOption {
 	return func(r *editAccountRequest) {
 		r.Interests = &editAccountValue[Interests]{interests}
 	}
 }
 
-// EditAvatarOption applies new Avatar for editing account request.
+// EditAvatarOption applies new avatar for editing account request.
 func EditAvatarOption(avatar *FileDescriptor) editAccountOption {
 	return func(r *editAccountRequest) {
 		r.Avatar = &editAccountValue[*FileDescriptor]{avatar}
 	}
 }
 
-// EditSocialLinkOption applies new SocialLink for editing account request.
+// EditSocialLinkOption applies new social link for editing account request.
 func EditSocialLinkOption(link *SocialLink) editAccountOption {
 	return func(r *editAccountRequest) {
 		r.SocialLink = &editAccountValue[*SocialLink]{link}
 	}
 }
 
-// EditAccount makes request for editing Authorization's account using provided options.
-func (c *Client) EditAccount(ctx context.Context, auth *Authorization, opts ...editAccountOption) error {
+// EditAccount edits user's account.
+func (c *Client) EditAccount(ctx context.Context, auth Authorization, opts ...editAccountOption) error {
 	if len(opts) == 0 {
 		return nil
 	}
@@ -108,7 +108,7 @@ func (c *Client) EditAccount(ctx context.Context, auth *Authorization, opts ...e
 		opt(&req)
 	}
 
-	err := c.do(ctx, auth, http.MethodPatch, "/users/edit", req, nil)
+	err := c.do(ctx, &auth, http.MethodPatch, "/users/edit", req, nil)
 	if err != nil {
 		return fmt.Errorf("failed to edit account: %w", err)
 	}

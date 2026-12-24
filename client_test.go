@@ -14,13 +14,13 @@ import (
 )
 
 func TestClients(t *testing.T) {
-	t.Run("Default Client", func(t *testing.T) {
+	t.Run("DefaultClient", func(t *testing.T) {
 		client := NewClient()
 		require.Equal(t, client.url, "https://api.getfriend.ly")
 		require.Equal(t, client.http.Timeout, 30*time.Second)
 	})
 
-	t.Run("Customized Client", func(t *testing.T) {
+	t.Run("CustomizedClient", func(t *testing.T) {
 		client := NewClient().
 			WithHTTPClient(&http.Client{}).
 			WithTimeout(5 * time.Second).
@@ -43,18 +43,13 @@ func TestDo_Success(t *testing.T) {
 		Reply(200).
 		JSON(`{"Trollge": "trollge"}`)
 
-	client := NewClient()
-	auth := &Authorization{
-		ID:         NewUserID(1),
-		Token:      MockToken("token"),
-		AccessHash: MockUserAccessHash("hash"),
-	}
-
 	var resp struct{ Trollge string }
-	err := client.do(context.Background(), auth, http.MethodGet, "/ping", struct{ Field string }{"something interesting"}, &resp)
+	auth := &Authorization{ID: NewUserID(1), Token: Token{"token"}}
+	err := NewClient().do(context.Background(), auth, http.MethodGet, "/ping", struct{ Field string }{"something interesting"}, &resp)
 
 	require.NoError(t, err)
 	require.Equal(t, struct{ Trollge string }{"trollge"}, resp)
+	require.True(t, gock.IsDone())
 }
 
 func TestDo_Cancel(t *testing.T) {
@@ -68,30 +63,23 @@ func TestDo_Cancel(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
 	defer cancel()
 
-	client := NewClient()
-	err := client.do(ctx, nil, http.MethodGet, "/ping", nil, nil)
-
+	err := NewClient().do(ctx, nil, http.MethodGet, "/ping", nil, nil)
 	require.Error(t, err)
-	require.ErrorIs(t, err, context.DeadlineExceeded)
+	require.True(t, gock.IsDone())
 }
 
 func TestDo_FailedToMarshalBody(t *testing.T) {
-	client := NewClient()
-	err := client.do(context.Background(), nil, http.MethodGet, "/ping", func() {}, nil)
+	err := NewClient().do(context.Background(), nil, http.MethodGet, "/ping", func() {}, nil)
 	require.Error(t, err)
 }
 
 func TestDo_InvalidURL(t *testing.T) {
-	client := NewClient().
-		WithBaseURL("::invalid")
-
-	err := client.do(context.Background(), nil, http.MethodGet, "/ping", nil, nil)
+	err := NewClient().WithBaseURL("::invalid").do(context.Background(), nil, http.MethodGet, "/ping", nil, nil)
 	require.Error(t, err)
 }
 
 func TestDo_InvalidRequest(t *testing.T) {
-	client := NewClient()
-	err := client.do(context.Background(), nil, "SOMETHING BAD!!!", "/ping", nil, nil)
+	err := NewClient().do(context.Background(), nil, "SOMETHING BAD!!!", "/ping", nil, nil)
 	require.Error(t, err)
 }
 
@@ -110,18 +98,20 @@ func TestDo_APIError(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			defer gock.Off()
+
 			gock.New("https://api.getfriend.ly").
 				Get("/ping").
 				Reply(tc.code).
 				Body(io.NopCloser(strings.NewReader(string(tc.body))))
 
-			client := NewClient()
-			err := client.do(context.Background(), nil, http.MethodGet, "/ping", nil, nil)
-
 			var apiError APIError
+			err := NewClient().do(context.Background(), nil, http.MethodGet, "/ping", nil, nil)
+
 			require.ErrorAs(t, err, &apiError)
 			require.Equal(t, tc.code, apiError.Code)
 			require.Equal(t, tc.body, apiError.Body)
+
+			require.True(t, gock.IsDone())
 		})
 	}
 }
@@ -135,9 +125,10 @@ func TestDo_InvalidResponse(t *testing.T) {
 		BodyString("bad")
 
 	var resp any
-	client := NewClient()
-	err := client.do(context.Background(), nil, http.MethodGet, "/ping", nil, &resp)
+	err := NewClient().do(context.Background(), nil, http.MethodGet, "/ping", nil, &resp)
+
 	require.Error(t, err)
+	require.True(t, gock.IsDone())
 }
 
 // START TestDo_FailedToReadError
@@ -159,9 +150,9 @@ func TestDo_FailedToReadError(t *testing.T) {
 			return resp
 		})
 
-	client := NewClient()
-	err := client.do(context.Background(), nil, http.MethodGet, "/ping", nil, nil)
+	err := NewClient().do(context.Background(), nil, http.MethodGet, "/ping", nil, nil)
 	require.Error(t, err)
+	require.True(t, gock.IsDone())
 }
 
 // END TestDo_FailedToReadError

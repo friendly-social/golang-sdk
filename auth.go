@@ -6,7 +6,7 @@ import (
 	"net/http"
 )
 
-// Authorization is a helper structure for composing user's ID, AccessHash and Token for authorization.
+// Authorization represents user's authorization.
 type Authorization struct {
 	ID         UserID         `json:"id"`
 	AccessHash UserAccessHash `json:"accessHash"`
@@ -21,12 +21,6 @@ type registerRequest struct {
 	SocialLink  *SocialLink     `json:"socialLink,omitempty"`
 }
 
-type registerResponse struct {
-	ID         UserID         `json:"id"`
-	AccessHash UserAccessHash `json:"accessHash"`
-	Token      Token          `json:"token"`
-}
-
 type sendLoginRequest struct {
 	Email Email `json:"email"`
 }
@@ -36,8 +30,8 @@ type confirmLoginRequest struct {
 	Code  EmailCode `json:"code"`
 }
 
-// Register makes request for creating account using provided data and returns Authorization structure.
-func (c *Client) Register(ctx context.Context, nickname Nickname, description UserDescription, interests Interests, avatar *FileDescriptor, link *SocialLink) (*Authorization, error) {
+// Register registers the user using provided data.
+func (c *Client) Register(ctx context.Context, nickname Nickname, description UserDescription, interests Interests, avatar *FileDescriptor, link *SocialLink) (Authorization, error) {
 	req := registerRequest{
 		Nickname:    nickname,
 		Description: description,
@@ -46,17 +40,13 @@ func (c *Client) Register(ctx context.Context, nickname Nickname, description Us
 		SocialLink:  link,
 	}
 
-	var resp registerResponse
+	var resp Authorization
 	err := c.do(ctx, nil, http.MethodPost, "/auth/generate", req, &resp)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create account: %w", err)
+		return Authorization{}, fmt.Errorf("failed to create account: %w", err)
 	}
 
-	return &Authorization{
-		ID:         resp.ID,
-		AccessHash: resp.AccessHash,
-		Token:      resp.Token,
-	}, nil
+	return resp, nil
 }
 
 // SendLoginRequest sends login code to provided e-mail.
@@ -80,22 +70,18 @@ func (c *Client) SendLoginRequest(ctx context.Context, email Email, locale Email
 	return nil
 }
 
-// ConfirmLogin returns new Authorization for linked user if provided code is correct.
-func (c *Client) ConfirmLogin(ctx context.Context, email Email, code EmailCode) (*Authorization, error) {
+// ConfirmLogin returns new Authorization for the user if the provided code is correct.
+func (c *Client) ConfirmLogin(ctx context.Context, email Email, code EmailCode) (Authorization, error) {
 	req := confirmLoginRequest{
 		Email: email,
 		Code:  code,
 	}
 
-	var resp registerResponse
+	var resp Authorization
 	err := c.do(ctx, nil, http.MethodPost, "/auth/login", req, &resp)
 	if err != nil {
-		return nil, fmt.Errorf("failed to login: %w", err)
+		return Authorization{}, fmt.Errorf("failed to login: %w", err)
 	}
 
-	return &Authorization{
-		ID:         resp.ID,
-		AccessHash: resp.AccessHash,
-		Token:      resp.Token,
-	}, nil
+	return resp, nil
 }

@@ -11,7 +11,7 @@ var (
 
 // --- FRIEND TOKEN
 
-// FriendToken is a token by which other users can add Token's owner to their friend list.
+// FriendToken is a token by which other users can add a person to their friend list.
 type FriendToken struct {
 	value string
 }

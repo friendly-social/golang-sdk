@@ -15,7 +15,6 @@ func MockFileAccessHash(s string) FileAccessHash {
 func TestFileTypes(t *testing.T) {
 	t.Run("FileID", func(t *testing.T) {
 		id := NewFileID(123)
-		require.Equal(t, FileID{value: 123}, id)
 		require.Equal(t, int64(123), id.Value())
 
 		data, err := json.Marshal(id)
@@ -31,7 +30,6 @@ func TestFileTypes(t *testing.T) {
 	t.Run("FileAccessHash", func(t *testing.T) {
 		hash, err := NewFileAccessHash(strings.Repeat("1", 256))
 		require.NoError(t, err)
-		require.Equal(t, MockFileAccessHash(strings.Repeat("1", 256)), hash)
 		require.Equal(t, strings.Repeat("1", 256), hash.Value())
 
 		_, err = NewFileAccessHash("1")

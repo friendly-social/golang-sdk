@@ -25,7 +25,7 @@ var (
 
 // --- NICKNAME ---
 
-// Nickname represents user's name (not unique).
+// Nickname represents user's nickname.
 type Nickname struct {
 	value string
 }
@@ -91,7 +91,7 @@ func (d *UserDescription) UnmarshalJSON(bytes []byte) error {
 
 // --- INTEREST ---
 
-// Interest represents some user's interest.
+// Interest represents user's interest.
 type Interest struct {
 	value string
 }
@@ -164,20 +164,20 @@ func (f SocialLink) Value() string {
 }
 
 // NewSocialLink creates new SocialLink or returns an error if length is more than 2048.
-func NewSocialLink(s string) (*SocialLink, error) {
+func NewSocialLink(s string) (SocialLink, error) {
 	if s == "" {
-		return nil, ErrEmptySocialLink
+		return SocialLink{}, ErrEmptySocialLink
 	}
 
 	if len(s) > 2048 {
-		return nil, fmt.Errorf("length is %d: %w", len(s), ErrTooLongSocialLink)
+		return SocialLink{}, fmt.Errorf("length is %d: %w", len(s), ErrTooLongSocialLink)
 	}
 
 	if matched := emailRegex.MatchString(s); !matched {
-		return nil, fmt.Errorf("invalid string '%s': %w", s, ErrInvalidSocialLink)
+		return SocialLink{}, fmt.Errorf("invalid string '%s': %w", s, ErrInvalidSocialLink)
 	}
 
-	return &SocialLink{value: s}, nil
+	return SocialLink{value: s}, nil
 }
 
 func (f SocialLink) MarshalJSON() ([]byte, error) {

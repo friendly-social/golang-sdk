@@ -20,10 +20,11 @@ func TestLinkEmail_Success(t *testing.T) {
 		JSON(`{"email":"example@example.com"}`).
 		Reply(200)
 
-	c := NewClient()
-	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
-	err := c.LinkEmail(context.Background(), auth, MockEmail("example@example.com"), NewEmailLocale("ru"))
+	auth := Authorization{ID: NewUserID(1), Token: Token{"token"}}
+	err := NewClient().LinkEmail(context.Background(), auth, Email{"example@example.com"}, NewEmailLocale("ru"))
+
 	require.NoError(t, err)
+	require.True(t, gock.IsDone())
 }
 
 func TestLinkEmail_Taken(t *testing.T) {
@@ -33,10 +34,10 @@ func TestLinkEmail_Taken(t *testing.T) {
 		Post("/email/link").
 		Reply(409)
 
-	c := NewClient()
-	err := c.LinkEmail(context.Background(), nil, MockEmail("example@example.com"), NewEmailLocale("ru"))
+	err := NewClient().LinkEmail(context.Background(), Authorization{}, Email{"example@example.com"}, NewEmailLocale("ru"))
 	require.Error(t, err)
 	require.ErrorIs(t, err, ErrEmailTaken)
+	require.True(t, gock.IsDone())
 }
 
 func TestLinkEmail_Failed(t *testing.T) {
@@ -46,14 +47,13 @@ func TestLinkEmail_Failed(t *testing.T) {
 		Post("/email/link").
 		Reply(400)
 
-	c := NewClient()
-	err := c.LinkEmail(context.Background(), nil, MockEmail("example@example.com"), NewEmailLocale("ru"))
+	err := NewClient().LinkEmail(context.Background(), Authorization{}, Email{"example@example.com"}, NewEmailLocale("ru"))
 	require.Error(t, err)
+	require.True(t, gock.IsDone())
 }
 
 func TestLinkEmail_NewRequestFailed(t *testing.T) {
-	c := NewClient()
-	err := c.LinkEmail(nil, nil, MockEmail("example@example.com"), NewEmailLocale("ru")) // nolint:staticcheck
+	err := NewClient().LinkEmail(nil, Authorization{}, Email{"example@example.com"}, NewEmailLocale("ru")) // nolint:staticcheck
 	require.Error(t, err)
 }
 
@@ -68,10 +68,11 @@ func TestConfirmEmail_Success(t *testing.T) {
 		JSON(`{"code":11111111}`).
 		Reply(200)
 
-	c := NewClient()
-	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
-	err := c.ConfirmEmail(context.Background(), auth, MockEmailCode(11111111))
+	auth := Authorization{ID: NewUserID(1), Token: Token{"token"}}
+	err := NewClient().ConfirmEmail(context.Background(), auth, EmailCode{11111111})
+
 	require.NoError(t, err)
+	require.True(t, gock.IsDone())
 }
 
 func TestConfirmEmail_Failed(t *testing.T) {
@@ -81,9 +82,9 @@ func TestConfirmEmail_Failed(t *testing.T) {
 		Post("/email/confirm").
 		Reply(400)
 
-	c := NewClient()
-	err := c.ConfirmEmail(context.Background(), nil, MockEmailCode(11111111))
+	err := NewClient().ConfirmEmail(context.Background(), Authorization{}, EmailCode{11111111})
 	require.Error(t, err)
+	require.True(t, gock.IsDone())
 }
 
 func TestUnlinkEmail_Success(t *testing.T) {
@@ -96,10 +97,11 @@ func TestUnlinkEmail_Success(t *testing.T) {
 		MatchHeader("X-Token", "token").
 		Reply(200)
 
-	c := NewClient()
-	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
-	err := c.UnlinkEmail(context.Background(), auth)
+	auth := Authorization{ID: NewUserID(1), Token: Token{"token"}}
+	err := NewClient().UnlinkEmail(context.Background(), auth)
+
 	require.NoError(t, err)
+	require.True(t, gock.IsDone())
 }
 
 func TestUnlinkEmail_Failed(t *testing.T) {
@@ -109,7 +111,7 @@ func TestUnlinkEmail_Failed(t *testing.T) {
 		Post("/email/unlink").
 		Reply(400)
 
-	c := NewClient()
-	err := c.UnlinkEmail(context.Background(), nil)
+	err := NewClient().UnlinkEmail(context.Background(), Authorization{})
 	require.Error(t, err)
+	require.True(t, gock.IsDone())
 }

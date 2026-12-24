@@ -7,7 +7,7 @@ import (
 
 // --- ACTIVITY DETAILS ---
 
-// ActivityDetails is a sealed structure that represents details about some activity on the user's account.
+// ActivityDetails is a sealed structure that represents details about the activity.
 type ActivityDetails interface {
 	GetID() ActivityID
 	GetInstant() time.Time
@@ -27,20 +27,20 @@ func (d activityDetailsCommon) GetInstant() time.Time { return d.Instant }
 func (d activityDetailsCommon) GetIsRead() bool       { return d.IsRead }
 func (activityDetailsCommon) activityDetails()        {}
 
-// ActivityDetailsNewReply represents activity on which someone replies under user's (re)post or reply.
+// ActivityDetailsNewReply represents activity in which someone replies to the user.
 type ActivityDetailsNewReply struct {
 	activityDetailsCommon
 	Post CommunityPostDetails
 }
 
-// ActivityDetailsIndirectReplies represents activity on which someone replies to reply neighboring to user's one.
+// ActivityDetailsIndirectReplies represents activity in which someone reply to the post user is interested in.
 type ActivityDetailsIndirectReplies struct {
 	activityDetailsCommon
 	Post              CommunityPostDetails
 	CommonDenominator CommunityPostDetails
 }
 
-// ActivityDetailsNewRequest represents activity on which someone sends a friend request to user.
+// ActivityDetailsNewRequest represents activity in which someone sends a friend request to the user.
 // When IsMutual is true, the activity represents that user's friend request was accepted.
 type ActivityDetailsNewRequest struct {
 	activityDetailsCommon
@@ -48,7 +48,7 @@ type ActivityDetailsNewRequest struct {
 	IsMutual bool
 }
 
-// ActivityDetailsMention represents activity on which someone mentions user in their post or reply.
+// ActivityDetailsMention represents activity in which someone mentions the user.
 type ActivityDetailsMention struct {
 	activityDetailsCommon
 	Post CommunityPostDetails
@@ -107,12 +107,12 @@ func (d activityDetails) typed() ActivityDetails {
 
 // --- ACTIVITY UNREADS RESPONSE ---
 
-// ActivityUnreads is a sealed structure that represents details about unread activities on user's account.
+// ActivityUnreads is a sealed structure that contains details about unread activities on user's account.
 type ActivityUnreads interface {
 	activityUnreads()
 }
 
-// ActivityUnreadsSome means that some unread activities exist and contains ID of oldest of them.
+// ActivityUnreadsSome means that some unread activities exist and contains ID of the newest of them.
 type ActivityUnreadsSome struct {
 	ActivityID ActivityID
 }
@@ -149,7 +149,7 @@ func (u activityUnreads) typed() ActivityUnreads {
 
 // --- ACTIVITY ID ---
 
-// ActivityId represents the unique identifier of activity event.
+// ActivityID represents the unique identifier of the activity.
 type ActivityID struct {
 	value int64
 }

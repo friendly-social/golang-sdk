@@ -12,7 +12,7 @@ var (
 
 // --- COMMUNITY POST DETAILS RESPONSE ---
 
-// CommunityPostDetailsResponse represents all the information about post.
+// CommunityPostDetailsResponse represents all information about the post.
 type CommunityPostDetailsResponse struct {
 	Post     CommunityPostDetails
 	Replies  Cursor[CommunityPostReply]
@@ -49,7 +49,7 @@ func (r communityPostDetailsResponse) typed() CommunityPostDetailsResponse {
 
 // --- COMMUNITY POST DETAILS ---
 
-// CommunityPostDetails is a sealed structure that represents details about some post.
+// CommunityPostDetails is a sealed structure that represents details about the post.
 type CommunityPostDetails interface {
 	GetID() CommunityPostID
 	GetAccessHash() CommunityPostAccessHash
@@ -78,7 +78,8 @@ func (c communityPostDetailsCommon) GetReplyPreviews() []UserDetails        { re
 func (c communityPostDetailsCommon) GetNewUnreadID() *CommunityPostID       { return c.NewUnreadID }
 func (communityPostDetailsCommon) communityPostDetails()                    {}
 
-// CommunityPostDetailsDeleted represents deleted post (e.g. person wrote a reply, someone replied on it, but you still need to show the conversation tree).
+// CommunityPostDetailsDeleted represents deleted post (e.g. a person wrote the reply, someone replied on it, and the person deleted their post,
+// but you still need to show the conversation tree).
 type CommunityPostDetailsDeleted struct {
 	communityPostDetailsCommon
 }
@@ -140,7 +141,7 @@ func (d communityPostDetails) typed() CommunityPostDetails {
 
 // --- COMMUNITY POST REPLY ---
 
-// CommunityPostReply is a sealed structure that represents reply on some post.
+// CommunityPostReply is a sealed structure that represents reply on the post.
 type CommunityPostReply interface {
 	communityPostReply()
 }
@@ -240,7 +241,7 @@ func (id *CommunityPostID) UnmarshalJSON(data []byte) error {
 
 // --- COMMUNITY POST ACCESS HASH ---
 
-// CommunityPostAccessHash represents the unique hash associated with post.
+// CommunityPostAccessHash represents the unique access hash associated with post.
 type CommunityPostAccessHash struct {
 	value string
 }

@@ -18,11 +18,11 @@ func TestAcknowledgeActivityUnreads_Success(t *testing.T) {
 		MatchHeader("X-Token", "token").
 		Reply(200)
 
-	client := NewClient()
-	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
+	auth := Authorization{ID: NewUserID(1), Token: Token{"token"}}
+	err := NewClient().AcknowledgeActivityUnreads(context.Background(), auth)
 
-	err := client.AcknowledgeActivityUnreads(context.Background(), auth)
 	require.NoError(t, err)
+	require.True(t, gock.IsDone())
 }
 
 func TestAcknowledgeActivityUnreads_Failed(t *testing.T) {
@@ -32,9 +32,9 @@ func TestAcknowledgeActivityUnreads_Failed(t *testing.T) {
 		Post("/activity/unreads/acknowledge").
 		Reply(400)
 
-	client := NewClient()
-	err := client.AcknowledgeActivityUnreads(context.Background(), nil)
+	err := NewClient().AcknowledgeActivityUnreads(context.Background(), Authorization{})
 	require.Error(t, err)
+	require.True(t, gock.IsDone())
 }
 
 func TestMarkActivityRead_Success(t *testing.T) {
@@ -47,11 +47,11 @@ func TestMarkActivityRead_Success(t *testing.T) {
 		MatchHeader("X-Token", "token").
 		Reply(200)
 
-	client := NewClient()
-	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
+	auth := Authorization{ID: NewUserID(1), Token: Token{"token"}}
+	err := NewClient().MarkActivityRead(context.Background(), auth, NewActivityID(42))
 
-	err := client.MarkActivityRead(context.Background(), auth, NewActivityID(42))
 	require.NoError(t, err)
+	require.True(t, gock.IsDone())
 }
 
 func TestMarkActivityRead_Failed(t *testing.T) {
@@ -61,9 +61,9 @@ func TestMarkActivityRead_Failed(t *testing.T) {
 		Post("/activity/read/42").
 		Reply(400)
 
-	client := NewClient()
-	err := client.MarkActivityRead(context.Background(), nil, NewActivityID(42))
+	err := NewClient().MarkActivityRead(context.Background(), Authorization{}, NewActivityID(42))
 	require.Error(t, err)
+	require.True(t, gock.IsDone())
 }
 
 func TestMarkAllActivityRead_Success(t *testing.T) {
@@ -76,11 +76,11 @@ func TestMarkAllActivityRead_Success(t *testing.T) {
 		MatchHeader("X-Token", "token").
 		Reply(200)
 
-	client := NewClient()
-	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
+	auth := Authorization{ID: NewUserID(1), Token: Token{"token"}}
+	err := NewClient().MarkAllActivityRead(context.Background(), auth)
 
-	err := client.MarkAllActivityRead(context.Background(), auth)
 	require.NoError(t, err)
+	require.True(t, gock.IsDone())
 }
 
 func TestMarkAllActivityRead_Failed(t *testing.T) {
@@ -90,9 +90,9 @@ func TestMarkAllActivityRead_Failed(t *testing.T) {
 		Post("/activity/read/all").
 		Reply(400)
 
-	client := NewClient()
-	err := client.MarkAllActivityRead(context.Background(), nil)
+	err := NewClient().MarkAllActivityRead(context.Background(), Authorization{})
 	require.Error(t, err)
+	require.True(t, gock.IsDone())
 }
 
 func TestGetActivityUnreads_None(t *testing.T) {
@@ -106,12 +106,12 @@ func TestGetActivityUnreads_None(t *testing.T) {
 		Reply(200).
 		JSON(`{"type":"none"}`)
 
-	client := NewClient()
-	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
-	unreads, err := client.GetActivityUnreads(context.Background(), auth)
+	auth := Authorization{ID: NewUserID(1), Token: Token{"token"}}
+	unreads, err := NewClient().GetActivityUnreads(context.Background(), auth)
 
 	require.NoError(t, err)
 	require.Equal(t, ActivityUnreadsNone{}, unreads)
+	require.True(t, gock.IsDone())
 }
 
 func TestGetActivityUnreads_Some(t *testing.T) {
@@ -125,12 +125,12 @@ func TestGetActivityUnreads_Some(t *testing.T) {
 		Reply(200).
 		JSON(`{"type":"some","activityId":42}`)
 
-	client := NewClient()
-	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
-	unreads, err := client.GetActivityUnreads(context.Background(), auth)
+	auth := Authorization{ID: NewUserID(1), Token: Token{"token"}}
+	unreads, err := NewClient().GetActivityUnreads(context.Background(), auth)
 
 	require.NoError(t, err)
 	require.Equal(t, ActivityUnreadsSome{ActivityID: NewActivityID(42)}, unreads)
+	require.True(t, gock.IsDone())
 }
 
 func TestGetActivityUnreads_Unexpected(t *testing.T) {
@@ -144,12 +144,12 @@ func TestGetActivityUnreads_Unexpected(t *testing.T) {
 		Reply(200).
 		JSON(`{"type":"what?"}`)
 
-	client := NewClient()
-	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
-	unreads, err := client.GetActivityUnreads(context.Background(), auth)
+	auth := Authorization{ID: NewUserID(1), Token: Token{"token"}}
+	unreads, err := NewClient().GetActivityUnreads(context.Background(), auth)
 
 	require.NoError(t, err)
 	require.Equal(t, ActivityUnreadsUnknown{}, unreads)
+	require.True(t, gock.IsDone())
 }
 
 func TestGetActivityUnreads_Failed(t *testing.T) {
@@ -159,9 +159,9 @@ func TestGetActivityUnreads_Failed(t *testing.T) {
 		Get("/activity/unreads/new").
 		Reply(400)
 
-	client := NewClient()
-	_, err := client.GetActivityUnreads(context.Background(), nil)
+	_, err := NewClient().GetActivityUnreads(context.Background(), Authorization{})
 	require.Error(t, err)
+	require.True(t, gock.IsDone())
 }
 
 func TestListActivity_Success(t *testing.T) {
@@ -175,21 +175,19 @@ func TestListActivity_Success(t *testing.T) {
 		Reply(200).
 		JSON(`{"nextId":"2","data":[{"type":"unknown","id":3}]}`)
 
-	client := NewClient()
-	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
-	cursor, err := client.ListActivity(context.Background(), auth, &CursorID{value: "1"})
+	auth := Authorization{ID: NewUserID(1), Token: Token{"token"}}
+	cursor, err := NewClient().ListActivity(context.Background(), auth, &CursorID{value: "1"})
 
 	require.NoError(t, err)
 	require.Equal(t, Cursor[ActivityDetails]{
 		NextID: &CursorID{"2"},
 		Data: []ActivityDetails{
 			ActivityDetailsUnknown{
-				activityDetailsCommon: activityDetailsCommon{
-					ID: NewActivityID(3),
-				},
+				ID: NewActivityID(3),
 			},
 		},
 	}, cursor)
+	require.True(t, gock.IsDone())
 }
 
 func TestListActivity_Failed(t *testing.T) {
@@ -199,7 +197,7 @@ func TestListActivity_Failed(t *testing.T) {
 		Get("/activity/list").
 		Reply(400)
 
-	client := NewClient()
-	_, err := client.ListActivity(context.Background(), nil, nil)
+	_, err := NewClient().ListActivity(context.Background(), Authorization{}, nil)
 	require.Error(t, err)
+	require.True(t, gock.IsDone())
 }

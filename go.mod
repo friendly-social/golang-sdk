@@ -1,6 +1,6 @@
 module git.getfriend.ly/golang-sdk
 
-go 1.25.5
+go 1.27.2
 
 require (
 	github.com/h2non/gock v1.2.0

@@ -95,7 +95,7 @@ type RichEntityDetailsMention struct {
 
 func (d RichEntityDetailsMention) richEntityDetails() {}
 
-// RichEntityDetailsUnknown represents unknown (possibly currently unsupported) entity type.
+// RichEntityDetailsUnknown represents unknown (possibly currently unsupported) entity.
 type RichEntityDetailsUnknown struct{}
 
 func (d RichEntityDetailsUnknown) richEntityDetails() {}
@@ -118,7 +118,7 @@ func (d richEntityDetails) typed() RichEntityDetails {
 
 // --- RICH ENTITY ID ---
 
-// RichEntityID represents the unique identifier of user.
+// RichEntityID represents the unique identifier of the rich text entity.
 type RichEntityID struct {
 	value int64
 }

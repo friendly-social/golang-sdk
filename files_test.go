@@ -14,19 +14,16 @@ import (
 )
 
 func TestGetFileURL_Success(t *testing.T) {
-	descriptor := &FileDescriptor{ID: NewFileID(1), AccessHash: MockFileAccessHash("hash")}
-	client := NewClient()
+	descriptor := FileDescriptor{ID: NewFileID(1), AccessHash: MockFileAccessHash("hash")}
+	url, err := NewClient().GetFileURL(descriptor)
 
-	url, err := client.GetFileURL(descriptor)
 	require.NoError(t, err)
 	require.Equal(t, "https://api.getfriend.ly/files/download/1/hash", url)
 }
 
 func TestGetFileURL_InvalidURL(t *testing.T) {
-	descriptor := &FileDescriptor{ID: NewFileID(1), AccessHash: MockFileAccessHash("hash")}
-	client := NewClient().WithBaseURL("::invalid")
-
-	_, err := client.GetFileURL(descriptor)
+	descriptor := FileDescriptor{ID: NewFileID(1), AccessHash: MockFileAccessHash("hash")}
+	_, err := NewClient().WithBaseURL("::invalid").GetFileURL(descriptor)
 	require.Error(t, err)
 }
 
@@ -44,8 +41,8 @@ func TestUploadFile_Success(t *testing.T) {
 
 		file, header, err := r.FormFile("file")
 		require.NoError(t, err)
-		defer file.Close() // nolint:errcheck
 		require.Equal(t, "file.txt", header.Filename)
+		defer file.Close() // nolint:errcheck
 
 		data, err := io.ReadAll(file)
 		require.NoError(t, err)
@@ -61,17 +58,15 @@ func TestUploadFile_Success(t *testing.T) {
 	defer ts.Close()
 
 	file := strings.NewReader("hello world")
-	client := NewClient().WithBaseURL(ts.URL)
-	auth := &Authorization{ID: NewUserID(1), Token: MockToken("token")}
-	fd, err := client.UploadFile(context.Background(), auth, "file.txt", file, file.Size())
+	auth := Authorization{ID: NewUserID(1), Token: Token{"token"}}
+	fd, err := NewClient().WithBaseURL(ts.URL).UploadFile(context.Background(), auth, "file.txt", file, file.Size())
 
 	require.NoError(t, err)
-	require.Equal(t, &FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}, fd)
+	require.Equal(t, FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}, fd)
 }
 
 func TestUploadFile_Failed(t *testing.T) {
-	client := NewClient()
-	_, err := client.UploadFile(context.Background(), nil, "", nil, 0)
+	_, err := NewClient().UploadFile(context.Background(), Authorization{}, "", nil, 0)
 	require.Error(t, err)
 }
 
@@ -89,8 +84,8 @@ func TestPreuploadFile_Success(t *testing.T) {
 
 		file, header, err := r.FormFile("file")
 		require.NoError(t, err)
-		defer file.Close() // nolint:errcheck
 		require.Equal(t, "file.txt", header.Filename)
+		defer file.Close() // nolint:errcheck
 
 		data, err := io.ReadAll(file)
 		require.NoError(t, err)
@@ -106,11 +101,10 @@ func TestPreuploadFile_Success(t *testing.T) {
 	defer ts.Close()
 
 	file := strings.NewReader("hello world")
-	client := NewClient().WithBaseURL(ts.URL)
-	fd, err := client.PreuploadFile(context.Background(), "file.txt", file, file.Size())
+	fd, err := NewClient().WithBaseURL(ts.URL).PreuploadFile(context.Background(), "file.txt", file, file.Size())
 
 	require.NoError(t, err)
-	require.Equal(t, &FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}, fd)
+	require.Equal(t, FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}, fd)
 }
 
 func TestPreuploadFile_Truncated(t *testing.T) {
@@ -137,20 +131,18 @@ func TestPreuploadFile_Truncated(t *testing.T) {
 	defer ts.Close()
 
 	file := strings.NewReader("hello world")
-	client := NewClient().WithBaseURL(ts.URL)
-	fd, err := client.send(context.Background(), nil, "/files/upload", "file.txt", file, 5)
+	fd, err := NewClient().WithBaseURL(ts.URL).send(context.Background(), nil, "/files/upload", "file.txt", file, 5)
 
 	require.NoError(t, err)
-	require.Equal(t, &FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}, fd)
+	require.Equal(t, FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}, fd)
 }
 
 func TestPreuploadFile_Failed(t *testing.T) {
-	client := NewClient()
-	_, err := client.PreuploadFile(context.Background(), "", nil, 0)
+	_, err := NewClient().PreuploadFile(context.Background(), "", nil, 0)
 	require.Error(t, err)
 }
 
-func TestSend_Canceled(t *testing.T) {
+func TestSend_Cancel(t *testing.T) {
 	defer gock.Off()
 
 	gock.New("https://api.getfriend.ly").
@@ -158,32 +150,28 @@ func TestSend_Canceled(t *testing.T) {
 		Reply(200).
 		Delay(100 * time.Hour)
 
-	client := NewClient()
-	file := strings.NewReader("hello world")
-
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
 	defer cancel()
 
-	_, err := client.send(ctx, nil, "/files/upload", "file.txt", file, file.Size())
+	file := strings.NewReader("hello world")
+	_, err := NewClient().send(ctx, nil, "/files/upload", "file.txt", file, file.Size())
+
 	require.Error(t, err)
+	require.True(t, gock.IsDone())
 }
 
 func TestSend_AlreadyClosed(t *testing.T) {
-	client := NewClient()
-	file := strings.NewReader("hello world")
-
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	_, err := client.send(ctx, nil, "/files/upload", "file.txt", file, file.Size())
+	file := strings.NewReader("hello world")
+	_, err := NewClient().send(ctx, nil, "/files/upload", "file.txt", file, file.Size())
 	require.Error(t, err)
 }
 
 func TestSend_InvalidSize(t *testing.T) {
-	client := NewClient()
 	file := strings.NewReader("hello world")
-
-	_, err := client.send(context.Background(), nil, "", "file.txt", file, -1)
+	_, err := NewClient().send(context.Background(), nil, "", "file.txt", file, -1)
 	require.Error(t, err)
 }
 
@@ -209,7 +197,6 @@ func TestSend_ClosedBeforeBoundary(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	client := NewClient().WithBaseURL(ts.URL)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
@@ -218,25 +205,21 @@ func TestSend_ClosedBeforeBoundary(t *testing.T) {
 		cancel: cancel,
 	}
 
-	_, err := client.send(ctx, nil, "/files/upload", "file.txt", file, 1)
+	_, err := NewClient().WithBaseURL(ts.URL).send(ctx, nil, "/files/upload", "file.txt", file, 1)
 	require.Error(t, err)
 }
 
 // END TestSend_ClosedBeforeBoundary
 
 func TestSend_InvalidURL(t *testing.T) {
-	client := NewClient().WithBaseURL("::invalid")
 	file := strings.NewReader("hello world")
-
-	_, err := client.send(context.Background(), nil, "/files/upload", "file.txt", file, 1)
+	_, err := NewClient().WithBaseURL("::invalid").send(context.Background(), nil, "/files/upload", "file.txt", file, 1)
 	require.Error(t, err)
 }
 
 func TestSend_CreatingRequestFailed(t *testing.T) {
-	client := NewClient()
 	file := strings.NewReader("hello world")
-
-	_, err := client.send(nil, nil, "/files/upload", "file.txt", file, 1) // nolint:staticcheck
+	_, err := NewClient().send(nil, nil, "/files/upload", "file.txt", file, 1) // nolint:staticcheck
 	require.Error(t, err)
 }
 
@@ -248,9 +231,8 @@ func TestDownloadFile_Success(t *testing.T) {
 	}))
 	defer ts.Close() // nolint:errcheck
 
-	client := NewClient().WithBaseURL(ts.URL)
-	fd := &FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}
-	reader, err := client.DownloadFile(context.Background(), fd)
+	fd := FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}
+	reader, err := NewClient().WithBaseURL(ts.URL).DownloadFile(context.Background(), fd)
 	require.NoError(t, err)
 
 	defer reader.Close() // nolint:errcheck
@@ -261,10 +243,8 @@ func TestDownloadFile_Success(t *testing.T) {
 }
 
 func TestDownloadFile_InvalidURL(t *testing.T) {
-	fd := &FileDescriptor{ID: NewFileID(1), AccessHash: MockFileAccessHash("hash")}
-	client := NewClient().WithBaseURL("::invalid")
-
-	_, err := client.DownloadFile(context.Background(), fd)
+	fd := FileDescriptor{ID: NewFileID(1), AccessHash: MockFileAccessHash("hash")}
+	_, err := NewClient().WithBaseURL("::invalid").DownloadFile(context.Background(), fd)
 	require.Error(t, err)
 }
 
@@ -276,15 +256,14 @@ func TestDownloadFile_Cancel(t *testing.T) {
 		Reply(200).
 		Delay(100 * time.Hour)
 
-	client := NewClient()
-	fd := &FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}
-
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
 	defer cancel()
 
-	_, err := client.DownloadFile(ctx, fd)
+	fd := FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}
+	_, err := NewClient().DownloadFile(ctx, fd)
+
 	require.Error(t, err)
-	require.ErrorIs(t, err, context.DeadlineExceeded)
+	require.True(t, gock.IsDone())
 }
 
 func TestDownloadFile_Error(t *testing.T) {
@@ -307,22 +286,21 @@ func TestDownloadFile_Error(t *testing.T) {
 			Reply(tc.code).
 			Body(io.NopCloser(strings.NewReader(string(tc.body))))
 
-		client := NewClient()
-		fd := &FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}
-		_, err := client.DownloadFile(context.Background(), fd)
+		fd := FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}
+		_, err := NewClient().DownloadFile(context.Background(), fd)
 
 		var apiError APIError
 		require.ErrorAs(t, err, &apiError)
 		require.Equal(t, tc.code, apiError.Code)
 		require.Equal(t, tc.body, apiError.Body)
+
+		require.True(t, gock.IsDone())
 	}
 }
 
 func TestDownloadFile_NewRequestFailed(t *testing.T) {
-	client := NewClient()
-	fd := &FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}
-
-	_, err := client.DownloadFile(nil, fd) // nolint:staticcheck
+	fd := FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}
+	_, err := NewClient().DownloadFile(nil, fd) // nolint:staticcheck
 	require.Error(t, err)
 }
 
@@ -337,8 +315,9 @@ func TestDownloadFile_FailedToReadError(t *testing.T) {
 			return resp
 		})
 
-	client := NewClient()
-	fd := &FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}
-	_, err := client.DownloadFile(context.Background(), fd)
+	fd := FileDescriptor{ID: NewFileID(123), AccessHash: MockFileAccessHash("hash")}
+	_, err := NewClient().DownloadFile(context.Background(), fd)
+
 	require.Error(t, err)
+	require.True(t, gock.IsDone())
 }

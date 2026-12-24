@@ -18,7 +18,7 @@ var (
 
 // --- EMAIL ---
 
-// Email represents e-mail linked to account.
+// Email represents e-mail address.
 type Email struct {
 	value string
 }
@@ -85,7 +85,7 @@ func (e *EmailCode) UnmarshalJSON(bytes []byte) error {
 
 // --- EMAIL LOCALE ---
 
-// EmailLocale represents e-mail locale.
+// EmailLocale represents e-mail locale (can be either "ru" or "en").
 type EmailLocale struct {
 	value string
 }

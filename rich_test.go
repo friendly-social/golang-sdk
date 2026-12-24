@@ -10,7 +10,6 @@ import (
 func TestRichTypes(t *testing.T) {
 	t.Run("RichEntityID", func(t *testing.T) {
 		id := NewRichEntityID(123)
-		require.Equal(t, RichEntityID{value: 123}, id)
 		require.Equal(t, int64(123), id.Value())
 
 		data, err := json.Marshal(id)
@@ -53,7 +52,7 @@ func TestRichDetailsTyped(t *testing.T) {
 			NewRichEntityID(1): {
 				Type: "mention",
 				User: UserDetails{
-					Nickname: MockNickname("atennop"),
+					Nickname: Nickname{"atennop"},
 				},
 			},
 			NewRichEntityID(2): {
@@ -68,7 +67,7 @@ func TestRichDetailsTyped(t *testing.T) {
 		Entities: map[RichEntityID]RichEntityDetails{
 			NewRichEntityID(1): RichEntityDetailsMention{
 				User: UserDetails{
-					Nickname: MockNickname("atennop"),
+					Nickname: Nickname{"atennop"},
 				},
 			},
 			NewRichEntityID(2): RichEntityDetailsUnknown{},

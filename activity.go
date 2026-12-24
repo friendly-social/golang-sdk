@@ -6,9 +6,9 @@ import (
 	"net/http"
 )
 
-// AcknowledgeActivityUnreads acknowledges the existence of new unread activities so the client can fetch them on the next call of GetActivityUnreads.
-func (c *Client) AcknowledgeActivityUnreads(ctx context.Context, auth *Authorization) error {
-	err := c.do(ctx, auth, http.MethodPost, "/activity/unreads/acknowledge", nil, nil)
+// AcknowledgeActivityUnreads marks the activities in general as acknowledged without marking individual activities as read.
+func (c *Client) AcknowledgeActivityUnreads(ctx context.Context, auth Authorization) error {
+	err := c.do(ctx, &auth, http.MethodPost, "/activity/unreads/acknowledge", nil, nil)
 	if err != nil {
 		return fmt.Errorf("failed to acknowledge activity unreads: %w", err)
 	}
@@ -16,9 +16,9 @@ func (c *Client) AcknowledgeActivityUnreads(ctx context.Context, auth *Authoriza
 	return nil
 }
 
-// MarkActivityRead marks activity with provided ActivityID as read.
-func (c *Client) MarkActivityRead(ctx context.Context, auth *Authorization, id ActivityID) error {
-	err := c.do(ctx, auth, http.MethodPost, path("/activity/read/%d", id.Value()), nil, nil)
+// MarkActivityRead marks individual activity as read.
+func (c *Client) MarkActivityRead(ctx context.Context, auth Authorization, id ActivityID) error {
+	err := c.do(ctx, &auth, http.MethodPost, path("/activity/read/%d", id.Value()), nil, nil)
 	if err != nil {
 		return fmt.Errorf("failed to mark activity as read: %w", err)
 	}
@@ -26,9 +26,9 @@ func (c *Client) MarkActivityRead(ctx context.Context, auth *Authorization, id A
 	return nil
 }
 
-// MarkAllActivityRead marks all activity of Authorization as read.
-func (c *Client) MarkAllActivityRead(ctx context.Context, auth *Authorization) error {
-	err := c.do(ctx, auth, http.MethodPost, "/activity/read/all", nil, nil)
+// MarkAllActivityRead marks all activity as read.
+func (c *Client) MarkAllActivityRead(ctx context.Context, auth Authorization) error {
+	err := c.do(ctx, &auth, http.MethodPost, "/activity/read/all", nil, nil)
 	if err != nil {
 		return fmt.Errorf("failed to mark all activity as read: %w", err)
 	}
@@ -37,22 +37,22 @@ func (c *Client) MarkAllActivityRead(ctx context.Context, auth *Authorization) e
 }
 
 // GetActivityUnreads returns information about unread activities.
-func (c *Client) GetActivityUnreads(ctx context.Context, auth *Authorization) (ActivityUnreads, error) {
-	var unreads activityUnreads
+func (c *Client) GetActivityUnreads(ctx context.Context, auth Authorization) (ActivityUnreads, error) {
+	var resp activityUnreads
 
-	err := c.do(ctx, auth, http.MethodGet, "/activity/unreads/new", nil, &unreads)
+	err := c.do(ctx, &auth, http.MethodGet, "/activity/unreads/new", nil, &resp)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get new activity unreads: %w", err)
 	}
 
-	return unreads.typed(), nil
+	return resp.typed(), nil
 }
 
-// ListActivity returns paginated information about all user's activities.
-func (c *Client) ListActivity(ctx context.Context, auth *Authorization, cursorID *CursorID) (Cursor[ActivityDetails], error) {
+// ListActivity returns paginated information about all activities.
+func (c *Client) ListActivity(ctx context.Context, auth Authorization, cursorID *CursorID) (Cursor[ActivityDetails], error) {
 	var resp Cursor[activityDetails]
 
-	err := c.do(ctx, auth, http.MethodGet, cursorPath("/activity/list", cursorID), nil, &resp)
+	err := c.do(ctx, &auth, http.MethodGet, cursorPath("/activity/list", cursorID), nil, &resp)
 	if err != nil {
 		return Cursor[ActivityDetails]{}, fmt.Errorf("failed to list activity: %w", err)
 	}

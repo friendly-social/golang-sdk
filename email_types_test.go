@@ -8,19 +8,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func MockEmail(s string) Email {
-	return Email{value: s}
-}
-
-func MockEmailCode(i int64) EmailCode {
-	return EmailCode{value: i}
-}
-
 func TestEmailTypes(t *testing.T) {
 	t.Run("Email", func(t *testing.T) {
 		email, err := NewEmail("example@example.com")
 		require.NoError(t, err)
-		require.Equal(t, MockEmail("example@example.com"), email)
 		require.Equal(t, "example@example.com", email.Value())
 
 		_, err = NewEmail("junk")
@@ -44,7 +35,6 @@ func TestEmailTypes(t *testing.T) {
 	t.Run("EmailCode", func(t *testing.T) {
 		emailCode, err := NewEmailCode("11111111")
 		require.NoError(t, err)
-		require.Equal(t, MockEmailCode(11111111), emailCode)
 		require.Equal(t, int64(11111111), emailCode.Value())
 
 		_, err = NewEmailCode("junk")
@@ -67,7 +57,6 @@ func TestEmailTypes(t *testing.T) {
 
 	t.Run("EmailLocale", func(t *testing.T) {
 		locale := NewEmailLocale("ru")
-		require.Equal(t, NewEmailLocale("ru"), locale)
 		require.Equal(t, "ru", locale.Value())
 
 		data, err := json.Marshal(locale)

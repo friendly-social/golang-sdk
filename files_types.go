@@ -11,7 +11,7 @@ var (
 
 // --- ID ---
 
-// FileID represents the unique identifier of any file.
+// FileID represents the unique identifier of the file.
 type FileID struct {
 	value int64
 }
@@ -36,7 +36,7 @@ func (i *FileID) UnmarshalJSON(bytes []byte) error {
 
 // --- HASH ---
 
-// FileAccessHash represents the unique hash associated with file. Works in pair with FileID.
+// FileAccessHash represents the unique hash associated with the file.
 type FileAccessHash struct {
 	value string
 }
