@@ -141,7 +141,7 @@ func (d communityPostDetails) typed() CommunityPostDetails {
 
 // --- COMMUNITY POST REPLY ---
 
-// CommunityPostReply is a sealed structure that represents reply on the post.
+// CommunityPostReply is a sealed structure that represents reply to the post.
 type CommunityPostReply interface {
 	communityPostReply()
 }

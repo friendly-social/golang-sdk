@@ -66,14 +66,14 @@ func TestUploadFile_Success(t *testing.T) {
 }
 
 func TestUploadFile_Failed(t *testing.T) {
-	_, err := NewClient().UploadFile(context.Background(), Authorization{}, "", nil, 0)
+	_, err := NewClient().WithBaseURL("lmao").UploadFile(context.Background(), Authorization{}, "", nil, 0)
 	require.Error(t, err)
 }
 
 func TestPreuploadFile_Success(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		require.Equal(t, http.MethodPost, r.Method)
-		require.Equal(t, "/files/upload", r.URL.Path)
+		require.Equal(t, "/files/preupload", r.URL.Path)
 
 		require.Equal(t, "11", r.Header["X-File-Size"][0])
 		require.Equal(t, 0, len(r.Header["X-User-Id"]))
@@ -138,7 +138,7 @@ func TestPreuploadFile_Truncated(t *testing.T) {
 }
 
 func TestPreuploadFile_Failed(t *testing.T) {
-	_, err := NewClient().PreuploadFile(context.Background(), "", nil, 0)
+	_, err := NewClient().WithBaseURL("lmao").PreuploadFile(context.Background(), "", nil, 0)
 	require.Error(t, err)
 }
 

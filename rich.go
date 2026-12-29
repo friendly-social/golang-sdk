@@ -2,6 +2,8 @@ package sdk
 
 import (
 	"encoding/json"
+	"fmt"
+	"strconv"
 )
 
 // --- RICH PAYLOAD ---
@@ -139,4 +141,18 @@ func (i RichEntityID) MarshalJSON() ([]byte, error) {
 
 func (i *RichEntityID) UnmarshalJSON(bytes []byte) error {
 	return json.Unmarshal(bytes, &i.value)
+}
+
+func (i RichEntityID) MarshalText() ([]byte, error) {
+	return strconv.AppendInt(nil, i.value, 10), nil
+}
+
+func (i *RichEntityID) UnmarshalText(text []byte) error {
+	value, err := strconv.ParseInt(string(text), 10, 64)
+	if err != nil {
+		return fmt.Errorf("invalid RichEntityID with value '%q': %w", text, err)
+	}
+
+	i.value = value
+	return nil
 }

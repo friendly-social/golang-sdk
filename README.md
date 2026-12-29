@@ -34,10 +34,11 @@ func main() {
 	interests, _ := sdk.NewInterests(interest1, interest2)
 
 	file, _ := os.Open("photo.png")
-	avatar, _ := client.UploadFile(ctx, file.Name(), file)
+	info, _ := file.Stat()
+	avatar, _ := client.PreuploadFile(ctx, file.Name(), file, info.Size())
 	_ = file.Close()
 
-	auth, err := client.Register(ctx, nickname, description, interests, avatar, socialLink)
+	auth, err := client.Register(ctx, nickname, description, interests, &avatar, &socialLink)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -55,4 +56,4 @@ func main() {
 - 100% test coverage
 
 ## Contributing
-PRs are welcome! Please ensure that your code works and is covered with passing (hopefully) tests, and your changes will be merged :)
+PRs are welcome! Please ensure that your code works and is covered with (hopefully) passing tests, and your changes will be merged :)

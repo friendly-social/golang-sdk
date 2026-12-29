@@ -2,6 +2,7 @@ package sdk
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 )
 
@@ -15,7 +16,7 @@ func (c *Client) GetNetworkDetails(ctx context.Context, auth Authorization) (Net
 	var resp NetworkDetails
 	err := c.do(ctx, &auth, http.MethodGet, "/network/details", nil, &resp)
 	if err != nil {
-		return NetworkDetails{}, err
+		return NetworkDetails{}, fmt.Errorf("failed to get network details: %w", err)
 	}
 
 	return resp, nil

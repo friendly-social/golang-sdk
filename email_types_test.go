@@ -39,7 +39,7 @@ func TestEmailTypes(t *testing.T) {
 
 		_, err = NewEmailCode("junk")
 		require.Error(t, err)
-		require.ErrorIs(t, err, ErrEmailCodeLengthMustBe8)
+		require.ErrorIs(t, err, ErrInvalidEmailCode)
 
 		_, err = NewEmailCode("junkjunk")
 		require.Error(t, err)
@@ -55,17 +55,29 @@ func TestEmailTypes(t *testing.T) {
 		require.Equal(t, emailCode, loadedEmailCode)
 	})
 
-	t.Run("EmailLocale", func(t *testing.T) {
-		locale := NewEmailLocale("ru")
-		require.Equal(t, "ru", locale.Value())
+	t.Run("EmailLocaleRU", func(t *testing.T) {
+		require.Equal(t, "ru", EmailLocaleRU.Value())
 
-		data, err := json.Marshal(locale)
+		data, err := json.Marshal(EmailLocaleRU)
 		require.NoError(t, err)
 		require.Equal(t, `"ru"`, string(data))
 
 		var loadedEmail EmailLocale
 		err = json.Unmarshal(data, &loadedEmail)
 		require.NoError(t, err)
-		require.Equal(t, locale, loadedEmail)
+		require.Equal(t, EmailLocaleRU, loadedEmail)
+	})
+
+	t.Run("EmailLocaleEN", func(t *testing.T) {
+		require.Equal(t, "en", EmailLocaleEN.Value())
+
+		data, err := json.Marshal(EmailLocaleEN)
+		require.NoError(t, err)
+		require.Equal(t, `"en"`, string(data))
+
+		var loadedEmail EmailLocale
+		err = json.Unmarshal(data, &loadedEmail)
+		require.NoError(t, err)
+		require.Equal(t, EmailLocaleEN, loadedEmail)
 	})
 }

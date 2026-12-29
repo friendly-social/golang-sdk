@@ -38,7 +38,7 @@ func TestUsersTypes(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, "something", desc.Value())
 
-		_, err = NewUserDescription(strings.Repeat("1", 4096))
+		_, err = NewUserDescription(strings.Repeat("1", 10281))
 		require.Error(t, err)
 		require.ErrorIs(t, err, ErrTooLongUserDescription)
 

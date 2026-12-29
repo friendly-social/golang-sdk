@@ -69,7 +69,7 @@ func (c *Client) UploadFile(ctx context.Context, auth Authorization, filename st
 
 // PreuploadFile uploads file to the server as an unauthorizaed user and returns corresponding descriptor.
 func (c *Client) PreuploadFile(ctx context.Context, filename string, reader io.Reader, size int64) (FileDescriptor, error) {
-	file, err := c.send(ctx, nil, "/files/upload", filename, reader, size)
+	file, err := c.send(ctx, nil, "/files/preupload", filename, reader, size)
 	if err != nil {
 		return FileDescriptor{}, fmt.Errorf("failed to preupload file: %w", err)
 	}

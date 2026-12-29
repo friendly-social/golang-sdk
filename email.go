@@ -53,7 +53,7 @@ func (c *Client) ConfirmEmail(ctx context.Context, auth Authorization, code Emai
 
 	err := c.do(ctx, &auth, http.MethodPost, "/email/confirm", req, nil)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to confirm e-mail: %w", err)
 	}
 
 	return nil
@@ -63,7 +63,7 @@ func (c *Client) ConfirmEmail(ctx context.Context, auth Authorization, code Emai
 func (c *Client) UnlinkEmail(ctx context.Context, auth Authorization) error {
 	err := c.do(ctx, &auth, http.MethodPost, "/email/unlink", nil, nil)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to unlink e-mail: %w", err)
 	}
 
 	return nil

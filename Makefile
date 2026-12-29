@@ -24,7 +24,7 @@ lint: $(OUT_DIR)/lint.cache
 # cleaning up garbage
 clean:
 	@echo ">> Cleaning up..."
-	@rm -rf $(BIN_DIR) $(OUT_DIR)
+	@rm -rf $(OUT_DIR)
 	@echo ">> Cleaned."
 
 # creating output directory if it's missing

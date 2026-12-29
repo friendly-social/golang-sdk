@@ -21,7 +21,7 @@ func TestLinkEmail_Success(t *testing.T) {
 		Reply(200)
 
 	auth := Authorization{ID: NewUserID(1), Token: Token{"token"}}
-	err := NewClient().LinkEmail(context.Background(), auth, Email{"example@example.com"}, NewEmailLocale("ru"))
+	err := NewClient().LinkEmail(context.Background(), auth, Email{"example@example.com"}, EmailLocaleRU)
 
 	require.NoError(t, err)
 	require.True(t, gock.IsDone())
@@ -34,7 +34,7 @@ func TestLinkEmail_Taken(t *testing.T) {
 		Post("/email/link").
 		Reply(409)
 
-	err := NewClient().LinkEmail(context.Background(), Authorization{}, Email{"example@example.com"}, NewEmailLocale("ru"))
+	err := NewClient().LinkEmail(context.Background(), Authorization{}, Email{"example@example.com"}, EmailLocaleRU)
 	require.Error(t, err)
 	require.ErrorIs(t, err, ErrEmailTaken)
 	require.True(t, gock.IsDone())
@@ -47,13 +47,13 @@ func TestLinkEmail_Failed(t *testing.T) {
 		Post("/email/link").
 		Reply(400)
 
-	err := NewClient().LinkEmail(context.Background(), Authorization{}, Email{"example@example.com"}, NewEmailLocale("ru"))
+	err := NewClient().LinkEmail(context.Background(), Authorization{}, Email{"example@example.com"}, EmailLocaleRU)
 	require.Error(t, err)
 	require.True(t, gock.IsDone())
 }
 
 func TestLinkEmail_NewRequestFailed(t *testing.T) {
-	err := NewClient().LinkEmail(nil, Authorization{}, Email{"example@example.com"}, NewEmailLocale("ru")) // nolint:staticcheck
+	err := NewClient().LinkEmail(nil, Authorization{}, Email{"example@example.com"}, EmailLocaleRU) // nolint:staticcheck
 	require.Error(t, err)
 }
 

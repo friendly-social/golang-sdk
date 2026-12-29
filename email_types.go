@@ -10,10 +10,11 @@ import (
 var emailRegexp = regexp.MustCompile(`^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$`)
 
 var (
-	ErrInvalidEmail           = fmt.Errorf("invalid e-mail format: must be example@example.com")
-	ErrTooLongEmail           = fmt.Errorf("invalid e-mail: length must be less than 2048")
-	ErrEmailCodeLengthMustBe8 = fmt.Errorf("email verification code must be exactly 8 digits length")
-	ErrInvalidEmailCode       = fmt.Errorf("invalid e-mail code: must be in format 11111111")
+	ErrInvalidEmail = fmt.Errorf("invalid e-mail format: must be example@example.com")
+	ErrTooLongEmail = fmt.Errorf("invalid e-mail: length must be less than 2048")
+
+	ErrInvalidEmailCode       = fmt.Errorf("invalid e-mail code: must be plain string convertable to int64")
+	ErrEmailCodeMustBeInRange = fmt.Errorf("invalid e-mail code: must be an int64 in the range [10_000_000, 99_999_999]")
 )
 
 // --- EMAIL ---
@@ -63,13 +64,13 @@ func (e EmailCode) Value() int64 {
 
 // NewEmailCode creates new EmailCode object ensuring valid length.
 func NewEmailCode(s string) (EmailCode, error) {
-	if len(s) != 8 {
-		return EmailCode{}, fmt.Errorf("failed to create e-mail code %s: %w", s, ErrEmailCodeLengthMustBe8)
-	}
-
 	code, err := strconv.ParseInt(s, 10, 64)
 	if err != nil {
 		return EmailCode{}, fmt.Errorf("failed to create e-mail code %s: %w", s, ErrInvalidEmailCode)
+	}
+
+	if code < 10_000_000 || code > 99_999_999 {
+		return EmailCode{}, fmt.Errorf("failed to create e-mail code %s: %w", s, ErrEmailCodeMustBeInRange)
 	}
 
 	return EmailCode{value: code}, nil
@@ -85,7 +86,10 @@ func (e *EmailCode) UnmarshalJSON(bytes []byte) error {
 
 // --- EMAIL LOCALE ---
 
-// EmailLocale represents e-mail locale (can be either "ru" or "en").
+var EmailLocaleRU = EmailLocale{value: "ru"}
+var EmailLocaleEN = EmailLocale{value: "en"}
+
+// EmailLocale represents e-mail locale.
 type EmailLocale struct {
 	value string
 }
@@ -93,11 +97,6 @@ type EmailLocale struct {
 // Value returns EmailLocale as a plain string.
 func (e EmailLocale) Value() string {
 	return e.value
-}
-
-// NewEmailLocale creates new EmailLocale object.
-func NewEmailLocale(s string) EmailLocale {
-	return EmailLocale{value: s}
 }
 
 func (e EmailLocale) MarshalJSON() ([]byte, error) {

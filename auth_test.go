@@ -60,7 +60,7 @@ func TestSendLoginRequest_Success(t *testing.T) {
 		JSON(`{"email": "example@example.com"}`).
 		Reply(200)
 
-	err := NewClient().SendLoginRequest(context.Background(), Email{"example@example.com"}, NewEmailLocale("ru"))
+	err := NewClient().SendLoginRequest(context.Background(), Email{"example@example.com"}, EmailLocaleRU)
 	require.NoError(t, err)
 	require.True(t, gock.IsDone())
 }
@@ -72,13 +72,13 @@ func TestSendLoginRequest_Failed(t *testing.T) {
 		Post("/auth/email").
 		Reply(400)
 
-	err := NewClient().SendLoginRequest(context.Background(), Email{"example@example.com"}, NewEmailLocale("ru"))
+	err := NewClient().SendLoginRequest(context.Background(), Email{"example@example.com"}, EmailLocaleRU)
 	require.Error(t, err)
 	require.True(t, gock.IsDone())
 }
 
 func TestSendLoginRequest_NewRequestFailed(t *testing.T) {
-	err := NewClient().SendLoginRequest(nil, Email{"example@example.com"}, NewEmailLocale("ru")) // nolint:staticcheck
+	err := NewClient().SendLoginRequest(nil, Email{"example@example.com"}, EmailLocaleRU) // nolint:staticcheck
 	require.Error(t, err)
 }
 
@@ -114,9 +114,9 @@ func TestConfirmLogin_Failed(t *testing.T) {
 	require.True(t, gock.IsDone())
 }
 
-// TODO: make methods accept values of Authorization instead of pointers
-
 // TODO: tests of community
 // TODO: prevent leaky abstractions of json
 // TODO: add cbor support
+// TODO: polish shit with data types
+
 // TODO: add other features Alex added
